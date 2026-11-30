@@ -568,6 +568,8 @@ export class App {
     this.syncRoute();
     if (fly && this.route.stops.length) this.view.fit(this.route.stops);
     this.renderSide();
+    // A newly picked route's summary and stops are at the top of the tab.
+    if (fly) this.q<HTMLElement>("#side-body").scrollTop = 0;
   }
 
   private clearRoute() {
