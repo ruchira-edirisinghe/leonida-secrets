@@ -5,22 +5,25 @@ export interface Saved {
   found: string[];
   notes: Record<string, string>;
   kinds: string[] | null;
-  statuses: string[] | null;
+  secretView: string;
   hideFound: boolean;
   mode: "3d" | "2d";
   theme: "dusk" | "day";
   labels: boolean;
+  /** The left panel is folded away (desktop) or the sheet is down (phones). */
+  panelCollapsed: boolean;
 }
 
 const DEFAULTS: Saved = {
   found: [],
   notes: {},
   kinds: null,
-  statuses: null,
+  secretView: "all",
   hideFound: false,
   mode: "3d",
   theme: "dusk",
   labels: true,
+  panelCollapsed: false,
 };
 
 export function load(): Saved {
