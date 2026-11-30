@@ -276,9 +276,6 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
   background: var(--ui); border: 1px solid var(--line); padding: 7px 12px; border-radius: 10px; max-width: calc(100% - 420px); }
 .attrib .foot-link { font-size: 12px; }
 #app.panel-collapsed .attrib { display: block; }
-.loading { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; gap: 14px; justify-items: center; background: var(--bg); color: var(--muted); font: 600 15px var(--cond); letter-spacing: 0.14em; text-transform: uppercase; }
-.loading::before { content: "Leonida Secrets"; font: 700 52px/1 var(--title); font-synthesis: none; letter-spacing: 0.02em; background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.loading.error { color: var(--accent); padding: 24px; text-align: center; text-transform: none; letter-spacing: 0; }
 
 /* ---------- map controls: zoom, compass, home ---------- */
 .map-ctl { position: absolute; right: max(var(--gap), env(safe-area-inset-right)); bottom: max(var(--gap), env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 10px; z-index: 2; transition: right 0.3s; }

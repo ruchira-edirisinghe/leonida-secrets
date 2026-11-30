@@ -58,8 +58,11 @@ export class App {
     this.applyStates();
     this.openFromHash();
     window.addEventListener("hashchange", () => this.openFromHash());
-    // First visit: the quick guide, unless a shared link opened a pin.
-    if (!this.saved.guideSeen && !this.selected) setTimeout(() => this.openGuide(), 700);
+  }
+
+  /** After the intro: on the first visit, the quick guide (unless a shared link opened a pin). */
+  welcome() {
+    if (!this.saved.guideSeen && !this.selected) setTimeout(() => this.openGuide(), 900);
   }
 
   // ---------- persistence ----------

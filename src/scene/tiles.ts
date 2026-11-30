@@ -106,6 +106,8 @@ export class TileGround {
   private anisotropy = 1;
   private baseMat: THREE.MeshBasicMaterial;
   private oceanMat: THREE.MeshBasicMaterial;
+  /** One promise per base-layer tile, settled when it has loaded (or failed): the intro's loading bar follows them. */
+  readonly baseTiles: Promise<void>[] = [];
   /** Colour of the open sea on the tiles, read from the corner of the base image. */
   ocean = new THREE.Color("#3f97c0");
 
@@ -137,7 +139,10 @@ export class TileGround {
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
         const img = new Image();
+        let settle!: () => void;
+        this.baseTiles.push(new Promise<void>((r) => (settle = r)));
         img.onload = () => {
+          settle();
           ctx.drawImage(img, (x - x0) * 256, (y - y0) * 256);
           if (x === x0 && y === y0) {
             const [r, g, b] = ctx.getImageData(4, 4, 1, 1).data;
@@ -146,7 +151,7 @@ export class TileGround {
           }
           if (--pending % 12 === 0 || pending === 0) { baseTex.needsUpdate = true; this.dirty = true; }
         };
-        img.onerror = () => { if (--pending === 0) { baseTex.needsUpdate = true; this.dirty = true; } };
+        img.onerror = () => { settle(); if (--pending === 0) { baseTex.needsUpdate = true; this.dirty = true; } };
         img.src = this.tileUrl(BASE_Z, x, y);
       }
     }

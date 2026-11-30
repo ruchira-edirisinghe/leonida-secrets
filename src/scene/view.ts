@@ -103,6 +103,28 @@ export class MapView {
   }
 
 
+  /** Compiles every shader before the map is shown, so the first frames don't stutter. */
+  warmUp(): Promise<unknown> {
+    this.camera.updateMatrixWorld();
+    return this.renderer.compileAsync(this.scene, this.camera);
+  }
+
+  /** Opening shot: the camera starts high and turned, then glides down onto Leonida. `setup` only places it. */
+  intro(setup = false) {
+    const c = this.controls;
+    const target = new THREE.Vector3(0, 0, 10);
+    this.camera.position.setFromSphericalCoords(1050, 0.35, -0.55).add(target);
+    c.target.copy(target);
+    this.camera.lookAt(target);
+    c.update();
+    this.needsRender = this.labelsDirty = true;
+    if (setup) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return this.home(false);
+    const polar = this.mode === "2d" ? POLAR_2D : POLAR_3D;
+    const cam = new THREE.Vector3().setFromSphericalCoords(620, polar, 0).add(target);
+    this.tween = { from: [this.camera.position.clone(), c.target.clone()], to: [cam, target], t0: performance.now(), dur: 2400 };
+  }
+
   /** Overview of the whole state. */
   home(animate = true) {
     const target = new THREE.Vector3(0, 0, 10);
