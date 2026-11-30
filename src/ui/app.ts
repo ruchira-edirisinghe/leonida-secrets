@@ -26,6 +26,10 @@ export class App {
   private view!: MapView;
   /** Layers whose pin list is open, and groups folded shut, in the panel. */
   private openKinds = new Set<string>();
+  /** How many places each open layer list shows ("Show more" adds LIST_STEP), kept across re-renders. */
+  private listShown = new Map<string, number>();
+  /** The open card added a history entry (so closing it steps back instead of leaving a stale #pin). */
+  private cardEntry = false;
   private closedGroups = new Set<string>();
   private hasLogo = false;
   private compassTick = () => {};
@@ -477,9 +481,14 @@ export class App {
         }, el("span", {}, label(p)), el("small", {}, p.area.split(", ")[0] ?? ""))));
       }
       const left = pins.length - from - LIST_STEP;
-      if (left > 0) list.append(el("li", { class: "k-step" }, el("button", { type: "button", class: "link-btn", onclick: () => add(from + LIST_STEP) }, `Show ${Math.min(left, LIST_STEP)} more of ${left.toLocaleString()}`)));
+      if (left > 0) list.append(el("li", { class: "k-step" }, el("button", {
+        type: "button", class: "link-btn",
+        onclick: () => { this.listShown.set(kindKey, from + 2 * LIST_STEP); add(from + LIST_STEP); },
+      }, `Show ${Math.min(left, LIST_STEP)} more of ${left.toLocaleString()}`)));
     };
-    add(0);
+    // Re-open at the length it had, so toggling a layer doesn't fold "Show more" back up.
+    const shown = this.listShown.get(kindKey) ?? LIST_STEP;
+    for (let from = 0; from < shown; from += LIST_STEP) add(from);
   }
 
   private saveBox() {
@@ -570,16 +579,29 @@ export class App {
   }
 
   // ---------- selection & detail ----------
-  select(p: Pin | null, fly = false) {
+  /**
+   * Opens a pin's card (or closes it with null). The address follows as #pin=<id>: opening a card adds one history
+   * entry and moving between cards replaces it, so the browser's Back button closes the card. `fromHistory` is set
+   * when Back/Forward or an edited address asked for it, and then history is left alone.
+   */
+  select(p: Pin | null, fly = false, fromHistory = false) {
     this.selected = p;
     this.applyStates();
     if (p) {
       if (fly) this.view.flyToPin(p);
       if (this.phone.matches) this.setPanel(true, false);
-      if (location.hash !== `#pin=${p.id}`) history.replaceState(null, "", `#pin=${encodeURIComponent(p.id)}`);
+      const hash = `#pin=${encodeURIComponent(p.id)}`;
+      if (!fromHistory && location.hash !== hash) {
+        if (this.cardEntry) history.replaceState({ card: true }, "", hash);
+        else { history.pushState({ card: true }, "", hash); this.cardEntry = true; }
+      }
       this.showDetail(p);
     } else {
-      if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+      if (!fromHistory) {
+        if (this.cardEntry && history.state?.card) history.back(); // the hashchange that follows finds nothing to close
+        else if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+      }
+      this.cardEntry = false;
       this.hideDetail();
     }
     if (this.tab === "secrets") this.renderSide();
@@ -590,7 +612,9 @@ export class App {
     const p = m && this.pinById.get(decodeURIComponent(m[1]));
     if (p && p.id !== this.selected?.id) {
       if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.secretView = "all"; this.filter.hideFound = false; if (isUnnamed(p)) this.filter.hideUnnamed = false; }
-      this.select(p, true);
+      this.select(p, true, true);
+    } else if (!p && this.selected) {
+      this.select(null, false, true);
     }
   }
 
