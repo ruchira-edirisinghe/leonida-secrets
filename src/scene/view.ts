@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
 import type { Pin, WorldData } from "../types";
-import { PIN_H, toWorldX, toWorldZ } from "./coords";
+import { toWorldX, toWorldZ } from "./coords";
 import type { PinLayer } from "./pins";
 import { STATE } from "./pins";
 import type { ThemeName, World } from "./world";
@@ -44,6 +44,7 @@ export class MapView {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.prepend(this.renderer.domElement);
     layer.setDpr(this.renderer.getPixelRatio());
+    world.ground.setAnisotropy(this.renderer.capabilities.getMaxAnisotropy());
 
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 8000);
     this.scene.add(world.group, layer.halo, layer.points);
@@ -64,7 +65,7 @@ export class MapView {
       el.className = "map-label";
       el.textContent = l.name;
       labelLayer.append(el);
-      this.labelEls.push({ el, pos: new THREE.Vector3(toWorldX(l.x), PIN_H + 3, toWorldZ(l.y)) });
+      this.labelEls.push({ el, pos: new THREE.Vector3(toWorldX(l.x), 0, toWorldZ(l.y)) });
     }
 
     this.home(false);
@@ -138,6 +139,7 @@ export class MapView {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.layer.setViewport(h);
     this.screenDirty = true;
   }
 
@@ -158,6 +160,8 @@ export class MapView {
     fog.near = dist * 1.1;
     fog.far = dist * 3.2 + 400;
     this.layer.tick(t / 1000, dist);
+    this.camera.updateMatrixWorld();
+    this.world.ground.update(this.camera, this.host.clientHeight * this.renderer.getPixelRatio());
     this.renderer.render(this.scene, this.camera);
     this.placeLabels(dist);
     if (this.screenDirty) this.projectPins();
@@ -184,7 +188,8 @@ export class MapView {
       this.v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).project(this.camera);
       if (this.v.z > 1) { this.screen[i * 2] = -1e6; continue; }
       this.screen[i * 2] = ((this.v.x + 1) / 2) * w;
-      this.screen[i * 2 + 1] = ((1 - this.v.y) / 2) * h;
+      // Pick on the badge, which is drawn above the spot.
+      this.screen[i * 2 + 1] = ((1 - this.v.y) / 2) * h - this.layer.lift(i);
     }
     this.screenDirty = false;
   }

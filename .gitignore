@@ -6,3 +6,6 @@ data-sources/*/*.json
 .vite/
 *.log
 .env*
+# Map tiles and their git checkout; rebuilt by `npm run fetch-tiles`
+.cache/
+public/tiles/

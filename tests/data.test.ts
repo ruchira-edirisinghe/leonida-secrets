@@ -50,14 +50,17 @@ describe("built data", () => {
     expect(pins.pins.every((p) => p.x >= 0 && p.x <= 1024 && p.y >= 0 && p.y <= 1024)).toBe(true);
   });
 
-  it("has the world geometry the 3D scene needs", () => {
-    expect(world.land.length).toBeGreaterThan(100);
-    expect(world.buildings.length).toBeGreaterThan(1000);
-    expect(Object.keys(world.roads)).toEqual(expect.arrayContaining(["highway", "main"]));
+  it("has buildings traced from the map tiles, inside the map, with a height", () => {
+    expect(world.buildings.length).toBeGreaterThan(2000);
+    for (const b of world.buildings) {
+      expect(b.h).toBeGreaterThan(0);
+      expect(b.rings[0].length).toBeGreaterThanOrEqual(3);
+      expect(b.rings[0].every(([x, y]) => x >= 0 && x <= 1024 && y >= 0 && y <= 1024)).toBe(true);
+    }
   });
 
-  it("names the licence and pinned commit for each dataset", () => {
-    for (const d of credits.datasets) {
+  it("names the licence and pinned commit for each dataset and the map tiles", () => {
+    for (const d of [...credits.datasets, credits.tiles]) {
       expect(d.licence).toBe("CC BY 4.0");
       expect(d.commit).toMatch(/^[0-9a-f]{40}$/);
     }
