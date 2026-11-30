@@ -13,6 +13,16 @@ combined with curated text.
 The exact commit used is pinned in `scripts/sources.mjs` and recorded in
 `data-sources/open-gta6-map/meta.json`.
 
+**GTA VI Landmarks Data (CC BY 4.0) — https://map.gtadb.org**
+by gtadb.org and all contributors, <https://github.com/rolux/gtadb.org>.
+
+Changes made here: in-game coordinates converted to map units
+(x / 32 + 512, 512 − y / 32); names split into name and area; type tags
+mapped to this map's categories; editor notes dropped; places shared with
+Open GTA 6 Map merged. Read from the git repository at the commit pinned in
+`scripts/sources.mjs`, never fetched live from gtadb.org. Photos are linked
+on map.gtadb.org, not copied.
+
 **GTA VI Map Tiles (CC BY 4.0) — https://map.gtadb.org**
 by gtadb.org and all contributors, <https://github.com/rolux/gtadb.org>.
 
@@ -22,7 +32,7 @@ are traced from the zoom-5 tiles, with heights estimated by this project.
 Fetched with a sparse git checkout at the commit pinned in
 `scripts/sources.mjs`, never live from gtadb.org.
 
-That licence doesn't cover Rockstar's names, logos, map art or in-game
+These licences don't cover Rockstar's names, logos, map art or in-game
 screenshots, and neither does this one.
 
 ## Our own data

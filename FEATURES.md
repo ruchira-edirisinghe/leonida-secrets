@@ -16,7 +16,9 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Myths and unplaced secrets | Rare | ✅ Listed separately, never given made-up coordinates |
 | Video proof per secret | Rare | ✅ YouTube embeds at a timestamp (add clips in `data/secrets.json`) |
 | Nearby radar | lociAI community map | ✅ Nearby pins with distance in metres |
-| Real-life counterparts | Open GTA 6 Map | ✅ Shown on place pins |
+| Real-life counterparts | Open GTA 6 Map, gtadb | ✅ Shown on place pins, marked when unconfirmed |
+| Every named landmark | gtadb, gta6map.city | ✅ 4,976 landmarks from GTA VI Landmarks |
+| Videos for every location | Rare | ✅ YouTube link on every pin, embedded clips on secrets |
 | Share a pin | Most maps | ✅ `#pin=<id>` links |
 | 3D map | None found | ✅ Real map tiles as the ground (street-level detail), 3D buildings traced from them, tilt and rotate |
 | Pins on the exact spot in 3D | — | ✅ Marker tips are anchored to the ground at every tilt |
@@ -29,7 +31,6 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 
 | Feature | Notes |
 | --- | --- |
-| Second open dataset (gtadb.org, CC BY 4.0) | Needs conversion from in-game coordinates (−16384..16384) and de-duplication |
 | GTA6Maps dataset (CC BY 4.0) | Coordinates are 0–1 with no stated image; needs calibration points first |
 | Installable offline app (PWA) | Cache data and the app shell |
 | Route planner | Shortest order through selected collectibles |
