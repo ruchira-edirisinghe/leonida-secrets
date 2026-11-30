@@ -1,0 +1,8 @@
+node_modules/
+dist/
+# Raw downloads from the open datasets; rebuilt by `npm run fetch-data`
+data-sources/*/*.json
+!data-sources/*/meta.json
+.vite/
+*.log
+.env*
