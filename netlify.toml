@@ -1,0 +1,20 @@
+# Netlify: build the site from source. The datasets and map tiles aren't in git, so they are fetched first
+# (from the pinned commits in scripts/sources.mjs, with git), then Vite builds into dist/.
+[build]
+  command = "npm run fetch-data && npm run fetch-tiles && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# Vite's hashed bundles never change.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Tiles only change when the pinned tile commit does.
+[[headers]]
+  for = "/tiles/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
