@@ -57,20 +57,87 @@ const hash01 = (s) => {
   return ((h >>> 0) % 10000) / 10000;
 };
 
+// ---------- GTA VI Landmarks (gtadb) ----------
+// landmarks.json: { id: [igAddress, [x, y], igPhotoSize, rlAddress, [lat, lng], rlPhotoSize, tags, colour, edited] }
+// In-game x/y are metres from the map centre (y north); map units are x / 32 + 512 and 512 - y / 32.
+const GT_TYPE = {
+  hotel: ["hotel", "Hotel"], restaurant: ["food", "Restaurant"], retail: ["shop", "Retail"],
+  transportation: ["transport", "Transport"], government: ["civic", "Government"], public: ["civic", "Public building"],
+  leisure: ["leisure", "Leisure"], natural: ["nature", "Natural feature"], landmark: ["building", "Landmark"],
+  residential: ["building", "Residential"], industrial: ["building", "Industrial"], office: ["building", "Office"],
+  mixed: ["building", "Mixed use"], construction: ["building", "Construction site"], agriculture: ["building", "Farm"],
+  utilities: ["building", "Utilities"], other: ["building", "Building"],
+};
+const GT_SERVICE = {
+  bus: ["transport", "Bus stop"], train: ["transport", "Train station"], metro: ["transport", "Metro station"],
+  metromover: ["transport", "Metromover station"], airport: ["transport", "Airport"], marina: ["transport", "Marina"],
+  gas: ["shop", "Gas station"], clothes: ["shop", "Clothes shop"], supermarket: ["shop", "Supermarket"],
+  hair: ["shop", "Barber"], guns: ["shop", "Gun shop"], shoes: ["shop", "Shoe shop"], electronics: ["shop", "Electronics"],
+  modshop: ["shop", "Mod shop"], tattoos: ["shop", "Tattoo parlour"], vendor: ["shop", "Vendor"],
+  food: ["food", "Food"], bar: ["food", "Bar"], fence: ["fence", "Fence"], safehouse: ["safehouse", "Safehouse"],
+  police: ["civic", "Police station"], hospital: ["civic", "Hospital"], tennis: ["leisure", "Tennis"],
+  racetrack: ["leisure", "Racetrack"], landmark: ["building", "Landmark"],
+};
+const GT_FLAGS = { enterable: "Enterable", demolished: "Demolished in-game", closed: "Closed", reused: "Reused model", mirrored: "Mirrored layout", events: "Hosts events" };
+
+function convertLandmarks(data) {
+  const out = [];
+  let skipped = 0;
+  for (const [id, item] of Object.entries(data)) {
+    const [igAddress, ig, igPhoto, rlRaw, , rlPhoto, tags = []] = item;
+    if (!ig?.length) { skipped++; continue; }
+    const parts = igAddress.split(", ");
+    const rawName = parts.length > 1 ? parts[0] : igAddress;
+    const area = parts.length > 1 ? parts.slice(1).join(", ") : "";
+    const service = tags.find((t) => t.startsWith("#") && GT_SERVICE[t.slice(1)]);
+    const typeTag = tags.find((t) => GT_TYPE[t]);
+    const [kind, type] = service ? GT_SERVICE[service.slice(1)] : GT_TYPE[typeTag ?? "other"];
+    const rl = rlRaw.replace(/(?<=.)\?$/, "");
+    const realStatus = rlRaw === "" || rlRaw === "?" ? "unknown" : tags.includes("unconfirmed") ? "unconfirmed" : "confirmed";
+    const named = rawName && !rawName.startsWith("?");
+    const rlName = realStatus !== "unknown" ? rl.split(", ")[0] : "";
+    const name = named ? rawName : rlName ? `Unnamed ${type.toLowerCase()} (like ${rlName})` : `Unnamed ${type.toLowerCase()}`;
+    const flags = tags.filter((t) => GT_FLAGS[t]).map((t) => GT_FLAGS[t]);
+    out.push({
+      id,
+      kind,
+      x: r2(ig[0] / 32 + 512),
+      y: r2(512 - ig[1] / 32),
+      name,
+      type,
+      desc: flags.join(" · "),
+      area,
+      shot: null,
+      real: realStatus === "unknown" ? "" : rl,
+      ...(realStatus === "unconfirmed" ? { realUnconfirmed: true } : {}),
+      links: [],
+      src: gt.id,
+      page: gt.pageUrl(id),
+      ...(igPhoto?.length || rlPhoto?.length ? { photos: true } : {}),
+    });
+  }
+  return { pins: out, skipped };
+}
+
 // ---------- load ----------
-const ds = DATASETS[0];
-const SRC = join("data-sources", ds.id);
-for (const f of ds.files) {
-  if (!existsSync(join(ROOT, SRC, f))) {
-    console.error(`Missing ${SRC}/${f}. Run \`npm run fetch-data\` first.`);
+for (const d of DATASETS) {
+  const dir = join("data-sources", d.id);
+  for (const f of d.files) {
+    if (!existsSync(join(ROOT, dir, f))) {
+      console.error(`Missing ${dir}/${f}. Run \`npm run fetch-data\` first.`);
+      process.exit(1);
+    }
+  }
+  const m = read(join(dir, "meta.json"));
+  if (m.commit !== d.commit) {
+    console.error(`data-sources/${d.id} is from ${m.commit}, but sources.mjs pins ${d.commit}. Run \`npm run fetch-data\`.`);
     process.exit(1);
   }
 }
-const meta = read(join(SRC, "meta.json"));
-if (meta.commit !== ds.commit) {
-  console.error(`data-sources/${ds.id} is from ${meta.commit}, but sources.mjs pins ${ds.commit}. Run \`npm run fetch-data\`.`);
-  process.exit(1);
-}
+const ds = DATASETS.find((d) => d.id === "open-gta6-map");
+const gt = DATASETS.find((d) => d.id === "gtadb");
+const SRC = join("data-sources", ds.id);
+const landmarks = read(join("data-sources", gt.id, "landmarks.json"));
 const locations = read(join(SRC, "locations.json"));
 const places = read(join(SRC, "places.json"));
 const categories = read(join(SRC, "categories.json"));
@@ -124,7 +191,12 @@ for (const l of locations) {
     src: ds.id,
   });
 }
+// Named places. GTA VI Landmarks (gtadb) is the fuller and newer source; Open GTA 6 Map's places reuse its ids,
+// so a place found in both is taken from gtadb and only Open GTA 6 Map's extra places are kept from there.
+const lm = convertLandmarks(landmarks);
+for (const p of lm.pins) addPin(p);
 for (const p of places) {
+  if (byId.has(p.id)) continue;
   if (!kindKeys.has(p.kind)) fail(`Unknown kind ${p.kind} on place ${p.id}`);
   addPin({
     id: p.id,
@@ -245,7 +317,7 @@ for (const f of roads.features) {
 const citeCount = Object.fromEntries(references.map((r) => [r.id, 0]));
 for (const s of secrets) for (const r of s.refs ?? []) citeCount[r]++;
 const credits = {
-  dataPinnedAt: ds.pinnedAt,
+  dataPinnedAt: DATASETS.map((d) => d.pinnedAt).sort().at(-1),
   datasets: DATASETS.map((d) => ({
     id: d.id, name: d.name, author: d.author, repo: d.repo, site: d.site, licence: d.licence,
     licenceUrl: d.licenceUrl, credit: d.credit, commit: d.commit, changes: d.changes,
@@ -266,4 +338,5 @@ write("pins.json", { groups, kinds, pins, unplaced });
 write("world.json", world);
 write("credits.json", credits);
 const sc = pins.filter((p) => p.kind === "secret");
+console.log(`GTA VI Landmarks: ${lm.pins.length} placed, ${lm.skipped} without in-game coordinates (skipped).`);
 console.log(`${pins.length} pins (${sc.length} secrets on the map, ${unplaced.length} without a location), ${world.buildings.length} buildings.`);

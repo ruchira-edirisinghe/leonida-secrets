@@ -46,6 +46,12 @@ export interface Pin extends SecretInfo {
   src: string | null;
   precision?: Precision;
   near?: { id: string; name: string };
+  /** The real-life counterpart is a guess that hasn't been confirmed yet. */
+  realUnconfirmed?: boolean;
+  /** This pin's page on its source site (a link for people, never fetched). */
+  page?: string;
+  /** The source page has in-game and/or real-life photos. */
+  photos?: boolean;
 }
 
 export interface Unplaced extends SecretInfo {
