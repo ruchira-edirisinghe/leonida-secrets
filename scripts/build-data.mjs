@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DATASETS } from "./sources.mjs";
+import { DATASETS, TILES } from "./sources.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, "public", "data");
@@ -199,6 +199,11 @@ const credits = {
     licenceUrl: d.licenceUrl, credit: d.credit, commit: d.commit, changes: d.changes,
     pins: pins.filter((p) => p.src === d.id).length,
   })),
+  tiles: {
+    name: TILES.name, author: TILES.author, repo: TILES.repo, site: TILES.site, licence: TILES.licence,
+    licenceUrl: TILES.licenceUrl, credit: TILES.credit, commit: TILES.commit, changes: TILES.changes,
+    buildings: world.buildings.length,
+  },
   references: references.map((r) => ({ ...r, cited: citeCount[r.id] })),
   sites,
 };

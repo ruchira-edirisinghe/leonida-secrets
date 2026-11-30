@@ -59,8 +59,8 @@ describe("built data", () => {
     }
   });
 
-  it("names the licence and pinned commit for each dataset", () => {
-    for (const d of credits.datasets) {
+  it("names the licence and pinned commit for each dataset and the map tiles", () => {
+    for (const d of [...credits.datasets, credits.tiles]) {
       expect(d.licence).toBe("CC BY 4.0");
       expect(d.commit).toMatch(/^[0-9a-f]{40}$/);
     }

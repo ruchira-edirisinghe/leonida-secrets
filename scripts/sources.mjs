@@ -44,5 +44,5 @@ export const TILES = {
   commit: "b1dcf103283475a78c4eabff15eb7718c4d3e0bc",
   set: "day",
   maxZ: 6,
-  changes: "Drawn as the ground of a 3D scene; tinted for the night theme.",
+  changes: "Drawn as the ground of a 3D scene and tinted per theme; building footprints traced from zoom 5.",
 };

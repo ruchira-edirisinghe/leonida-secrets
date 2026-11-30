@@ -95,6 +95,7 @@ export interface Reference {
 export interface Credits {
   dataPinnedAt: string;
   datasets: Dataset[];
+  tiles: Omit<Dataset, "pins"> & { buildings: number };
   references: Reference[];
   sites: { name: string; url: string; licence: string; imported: boolean; note: string }[];
 }
