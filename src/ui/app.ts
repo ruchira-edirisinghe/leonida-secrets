@@ -171,6 +171,12 @@ export class App {
     this.q("#count-secrets").textContent = (this.data.pins.filter((p) => p.kind === "secret").length + this.data.unplaced.length).toLocaleString();
     this.bindPanel();
     this.bindLogo();
+    // Map labels keep clear of the panel and the pin card: lay them out again when either opens, closes or moves.
+    let settle = 0;
+    const relayout = () => { this.view.refreshLabels(); clearTimeout(settle); settle = window.setTimeout(() => this.view.refreshLabels(), 340); };
+    const watch = new MutationObserver(relayout);
+    watch.observe(this.root, { attributes: true, attributeFilter: ["class"] });
+    watch.observe(this.q("#detail"), { attributes: true, attributeFilter: ["hidden"] });
     // The map's attribution line also sits under the panel, where the map controls can't cover it.
     this.q(".p-foot").replaceChildren(...[...this.q(".attrib").childNodes].map((n) => n.cloneNode(true)));
   }
@@ -378,7 +384,7 @@ export class App {
         el("button", { type: "button", class: "mini-btn", onclick: () => setKinds(present.map((k) => k.key), true) }, "Show all"),
         el("button", { type: "button", class: "mini-btn", onclick: () => setKinds(present.map((k) => k.key), false) }, "Hide all"),
         this.checkbox("hide-found", "Hide found", this.filter.hideFound, (on) => { this.filter.hideFound = on; this.persist(); this.applyStates(); }),
-        this.checkbox("show-labels", "Area names", this.saved.labels, (on) => { this.saved.labels = on; this.view.showLabels = on; save(this.saved); }),
+        this.checkbox("show-labels", "Place names", this.saved.labels, (on) => { this.saved.labels = on; this.view.showLabels = on; save(this.saved); }),
       ),
       ...groups.filter((x): x is HTMLElement => !!x),
       this.saveBox(),

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
 import type { Pin, WorldData } from "../types";
 import { toWorldX, toWorldZ } from "./coords";
+import { LabelLayer } from "./labels";
 import type { PinLayer } from "./pins";
 import { STATE } from "./pins";
 import type { ThemeName, World } from "./world";
@@ -20,7 +21,9 @@ export class MapView {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
   readonly controls: MapControls;
-  private labelEls: { el: HTMLElement; pos: THREE.Vector3 }[] = [];
+  private labels: LabelLayer;
+  private labelsDirty = true;
+  private labelsOn = true;
   private tween: null | { from: [THREE.Vector3, THREE.Vector3]; to: [THREE.Vector3, THREE.Vector3]; t0: number; dur: number } = null;
   private mode: "3d" | "2d" = "3d";
   private down: { x: number; y: number } | null = null;
@@ -28,7 +31,8 @@ export class MapView {
   private screenDirty = true;
   private hoverIdx = -1;
   private v = new THREE.Vector3();
-  showLabels = true;
+  get showLabels() { return this.labelsOn; }
+  set showLabels(on: boolean) { this.labelsOn = on; this.labelsDirty = true; }
 
   constructor(
     private host: HTMLElement,
@@ -58,15 +62,10 @@ export class MapView {
     this.controls.maxDistance = 1100;
     this.controls.maxPolarAngle = 1.25;
     this.controls.zoomToCursor = true;
-    this.controls.addEventListener("change", () => (this.screenDirty = true));
+    this.controls.addEventListener("change", () => (this.screenDirty = this.labelsDirty = true));
 
-    for (const l of data.labels) {
-      const el = document.createElement("div");
-      el.className = "map-label";
-      el.textContent = l.name;
-      labelLayer.append(el);
-      this.labelEls.push({ el, pos: new THREE.Vector3(toWorldX(l.x), 0, toWorldZ(l.y)) });
-    }
+    this.labels = new LabelLayer(labelLayer, data.labels);
+    document.fonts?.ready.then(() => { this.labels.remeasure(); this.labelsDirty = true; });
 
     this.home(false);
     this.bindPointer();
@@ -133,7 +132,7 @@ export class MapView {
     this.camera.position.copy(c.target).add(off);
     this.camera.lookAt(c.target);
     c.update();
-    this.screenDirty = true;
+    this.screenDirty = this.labelsDirty = true;
   }
 
   private goTo(target: THREE.Vector3, dist: number, animate: boolean, dur = 900, azimuth?: number) {
@@ -157,7 +156,7 @@ export class MapView {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.layer.setViewport(h);
-    this.screenDirty = true;
+    this.screenDirty = this.labelsDirty = true;
   }
 
   private frame(t: number) {
@@ -168,7 +167,7 @@ export class MapView {
       this.controls.target.lerpVectors(this.tween.from[1], this.tween.to[1], e);
       this.camera.lookAt(this.controls.target);
       if (k >= 1) this.tween = null;
-      this.screenDirty = true;
+      this.screenDirty = this.labelsDirty = true;
     } else {
       this.controls.update();
     }
@@ -180,19 +179,28 @@ export class MapView {
     this.camera.updateMatrixWorld();
     this.world.ground.update(this.camera, this.host.clientHeight * this.renderer.getPixelRatio());
     this.renderer.render(this.scene, this.camera);
-    this.placeLabels(dist);
+    if (this.labelsDirty) {
+      this.labelsDirty = false;
+      this.labels.update(this.camera, this.host.clientWidth, this.host.clientHeight, this.labelsOn, this.coveredBoxes());
+    }
     if (this.screenDirty) this.projectPins();
   }
 
-  private placeLabels(dist: number) {
-    const w = this.host.clientWidth, h = this.host.clientHeight;
-    const show = this.showLabels && dist > 90;
-    for (const { el, pos } of this.labelEls) {
-      this.v.copy(pos).project(this.camera);
-      const visible = show && this.v.z < 1 && Math.abs(this.v.x) < 1.1 && Math.abs(this.v.y) < 1.1;
-      el.style.opacity = visible ? "1" : "0";
-      if (visible) el.style.transform = `translate(${((this.v.x + 1) / 2) * w}px, ${((1 - this.v.y) / 2) * h}px) translate(-50%, -50%)`;
+  /** Screen boxes of the panels floating over the map (marked data-covers-map), so labels go around them. */
+  private coveredBoxes(): number[] {
+    const host = this.host.getBoundingClientRect();
+    const out: number[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("[data-covers-map]")) {
+      if (el.hidden || el.closest("[hidden]")) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) out.push(r.left - host.left, r.top - host.top, r.right - host.left, r.bottom - host.top);
     }
+    return out;
+  }
+
+  /** Lay the labels out again, e.g. after a panel opens or closes. */
+  refreshLabels() {
+    this.labelsDirty = true;
   }
 
   /** Screen positions of all pins, recomputed only when the camera moves. Used for picking. */
