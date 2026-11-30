@@ -34,6 +34,11 @@ export class MapView {
   private labelsOn = true;
   /** Something changed that needs a new frame (the map only renders when something changed). */
   private needsRender = true;
+  /**
+   * The controls moved the camera outside the frame loop. Wheel zoom (and some touch gestures) apply the move inside
+   * the input event, so the controls.update() in the next frame has nothing left to report.
+   */
+  private controlsMoved = false;
   /** Screen boxes of panels over the map, cached until a panel or the window changes. */
   private covered: number[] | null = null;
   private lastPulse = 0;
@@ -83,7 +88,7 @@ export class MapView {
     this.controls.maxDistance = 1100;
     this.controls.maxPolarAngle = 1.25;
     this.controls.zoomToCursor = true;
-    this.controls.addEventListener("change", () => (this.screenDirty = this.labelsDirty = true));
+    this.controls.addEventListener("change", () => { this.controlsMoved = true; });
 
     this.labels = new LabelLayer(labelLayer, data.labels);
     // Labels are drawn on a canvas, which only uses a font once it has loaded: measure again when they're in.
@@ -210,6 +215,10 @@ export class MapView {
       if (k >= 1) this.tween = null;
       moved = true;
     } else if (this.controls.update()) {
+      moved = true;
+    }
+    if (this.controlsMoved) {
+      this.controlsMoved = false;
       moved = true;
     }
     if (moved) render = this.screenDirty = this.labelsDirty = true;
