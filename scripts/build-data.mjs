@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DATASETS, TILES } from "./sources.mjs";
+import { buildLabels } from "./labels.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, "public", "data");
@@ -104,8 +105,6 @@ const landmarks = read(join("data-sources", gt.id, "landmarks.json"));
 const locations = read(join(SRC, "locations.json"));
 const places = read(join(SRC, "places.json"));
 const categories = read(join(SRC, "categories.json"));
-const labels = read(join(SRC, "labels.json"));
-const districts = read(join(SRC, "districts.json"));
 const { secrets } = read("data/secrets.json");
 const { references } = read("data/references.json");
 const { sites } = read("data/related-sites.json");
@@ -246,8 +245,7 @@ const VICE = [[503.9, 489.7], [558.6, 485.3]];
 const world = {
   units: "Map units: 0..1024, x east, y south. 1 unit = 32 in-game metres.",
   buildings: [],
-  labels,
-  districts: districts.map((d) => ({ name: d.name, x: d.x, y: d.y })),
+  labels: buildLabels(pins, new Map(kinds.map((k) => [k.key, k.group]))),
 };
 for (const [area, flatRing] of traced.buildings) {
   const ring = [];

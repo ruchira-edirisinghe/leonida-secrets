@@ -259,9 +259,25 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
 .stage { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
 .stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .labels { position: absolute; inset: 0; pointer-events: none; }
-.map-label { position: absolute; left: 0; top: 0; font: 700 14px/1 var(--cond); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap;
-  color: #fff; text-shadow: 0 0 2px #1b1030, 0 2px 6px #1b1030cc, 0 0 16px #ff4fa066; transition: opacity 0.2s; }
-:root[data-map="day"] .map-label { color: #241433; text-shadow: 0 0 2px #fff, 0 1px 4px #fff, 0 0 12px #fffc; }
+/* Map names, biggest first: regions, counties, towns, districts, landmarks, places. labels.ts decides which fit. */
+.map-label { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.18s;
+  --halo: #1b1030; color: #fff; text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 1px 6px color-mix(in srgb, var(--halo) 80%, transparent); }
+.map-label.on { opacity: 1; }
+.map-label.region { font: 700 26px/1 var(--title); font-synthesis: none; letter-spacing: 0.02em; color: #ffe3f1;
+  text-shadow: 0 0 2px var(--halo), 0 2px 0 #9a1d5a, 0 0 18px #ff4fa088; }
+.map-label.county { font: 700 12px/1 var(--cond); letter-spacing: 0.34em; text-transform: uppercase; color: #ffc4e1; }
+.map-label.town { font: 700 15px/1 var(--cond); letter-spacing: 0.12em; text-transform: uppercase; }
+.map-label.district { font: 700 12px/1 var(--cond); letter-spacing: 0.16em; text-transform: uppercase; color: #f3e6ff; }
+.map-label.landmark { font: 600 12.5px/1.1 var(--font); color: #ffd8ea; }
+.map-label.place { font: 500 11.5px/1.1 var(--font); color: #efe6f7; }
+.map-label.landmark::before, .map-label.place::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 4px; border-radius: 50%;
+  vertical-align: 2px; background: currentColor; box-shadow: 0 0 0 1.5px var(--halo); }
+:root[data-map="day"] .map-label { --halo: #ffffff; color: #241433; }
+:root[data-map="day"] .map-label.region { color: #c2185b; text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 14px #fff; }
+:root[data-map="day"] .map-label.county { color: #8a3d6a; }
+:root[data-map="day"] .map-label.district { color: #3b2a55; }
+:root[data-map="day"] .map-label.landmark { color: #9c1b5b; }
+:root[data-map="day"] .map-label.place { color: #3b2a55; }
 .tip { position: absolute; left: 0; top: 0; display: grid; padding: 7px 11px; border-radius: 10px; background: var(--ui-solid); border: 1px solid var(--line); pointer-events: none; max-width: 280px; box-shadow: var(--shadow); z-index: 3; }
 .tip b { font: 700 15px/1.15 var(--cond); letter-spacing: 0.03em; text-transform: uppercase; }
 .tip small { color: var(--muted); }

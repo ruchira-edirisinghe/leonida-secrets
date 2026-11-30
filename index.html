@@ -10,7 +10,7 @@
   </head>
   <body>
     <div id="app">
-      <aside id="panel" class="panel" aria-label="Map panel">
+      <aside id="panel" class="panel" aria-label="Map panel" data-covers-map>
         <header class="p-head">
           <a class="p-brand" href="./" aria-label="Leonida Secrets home">
             <img id="logo" class="p-logo" alt="" width="84" height="64" hidden />
@@ -36,7 +36,7 @@
         <div id="side-body" class="side-body" role="tabpanel"></div>
         <p class="p-foot"></p>
       </aside>
-      <button id="panel-open" class="panel-open" type="button" aria-controls="panel" aria-label="Show the panel" hidden>
+      <button id="panel-open" class="panel-open" type="button" aria-controls="panel" aria-label="Show the panel" data-covers-map hidden>
         <img class="po-logo" alt="" width="42" height="32" hidden />
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </button>
@@ -44,8 +44,8 @@
       <main id="stage" class="stage">
         <div id="labels" class="labels" aria-hidden="true"></div>
         <div id="tip" class="tip" hidden></div>
-        <div class="map-ctl" role="group" aria-label="Map controls">
-          <div class="map-pills">
+        <div class="map-ctl" role="group" aria-label="Map controls" data-covers-map>
+          <div class="map-pills" data-covers-map>
             <div class="seg" role="group" aria-label="View">
               <button id="mode-2d" type="button" aria-pressed="false">2D</button>
               <button id="mode-3d" type="button" aria-pressed="true">3D</button>
@@ -75,11 +75,11 @@
             <div class="compass-read" id="compass-read" aria-live="off">N 0°<span class="tilt">3D</span></div>
           </div>
         </div>
-        <p class="attrib">Map tiles: <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">GTA VI Map Tiles</a> (gtadb.org) · Data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Not affiliated with Rockstar Games</p>
+        <p class="attrib" data-covers-map>Map tiles: <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">GTA VI Map Tiles</a> (gtadb.org) · Data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Not affiliated with Rockstar Games</p>
         <div id="loading" class="loading" role="status">Loading the map…</div>
       </main>
 
-      <section id="detail" class="detail" aria-labelledby="detail-title" hidden></section>
+      <section id="detail" class="detail" aria-labelledby="detail-title" data-covers-map hidden></section>
 
       <dialog id="credits" class="credits" aria-label="Credits">
         <form method="dialog" class="credits-head">
