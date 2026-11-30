@@ -1,0 +1,478 @@
+import { DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
+import { countByKind, nearby, pinVisible, searchPins, unitsToMetres, type FilterState } from "../filters";
+import type { PinLayer } from "../scene/pins";
+import { STATE } from "../scene/pins";
+import type { MapView } from "../scene/view";
+import { exportProgress, importProgress, save, type Saved } from "../store";
+import { STATUS_LABEL, type Credits, type Kind, type Pin, type PinData, type SecretInfo, type Status, type Unplaced } from "../types";
+import { el, hostOf, link, safeUrl } from "./dom";
+
+const STATUS_ORDER: Status[] = ["verified", "multi", "single", "myth", "debunked"];
+type Tab = "secrets" | "layers" | "progress";
+
+export class App {
+  private filter: FilterState;
+  private selected: Pin | null = null;
+  private tab: Tab = "secrets";
+  private kindByKey: Map<string, Kind>;
+  private pinById: Map<string, Pin>;
+  private refById: Map<string, Credits["references"][number]>;
+  private view!: MapView;
+
+  constructor(
+    private root: HTMLElement,
+    private data: PinData,
+    private credits: Credits,
+    private layer: PinLayer,
+    private saved: Saved,
+  ) {
+    this.kindByKey = new Map(data.kinds.map((k) => [k.key, k]));
+    this.pinById = new Map(data.pins.map((p) => [p.id, p]));
+    this.refById = new Map(credits.references.map((r) => [r.id, r]));
+    this.filter = {
+      kinds: new Set(saved.kinds ?? DEFAULT_KINDS),
+      statuses: new Set((saved.statuses as Status[] | null) ?? STATUS_ORDER),
+      hideFound: saved.hideFound,
+      found: new Set(saved.found),
+    };
+  }
+
+  attach(view: MapView) {
+    this.view = view;
+    view.showLabels = this.saved.labels;
+    this.bindChrome();
+    this.renderSide();
+    this.applyStates();
+    this.openFromHash();
+    window.addEventListener("hashchange", () => this.openFromHash());
+  }
+
+  // ---------- persistence ----------
+  private persist() {
+    this.saved.found = [...this.filter.found];
+    this.saved.kinds = [...this.filter.kinds];
+    this.saved.statuses = [...this.filter.statuses];
+    this.saved.hideFound = this.filter.hideFound;
+    save(this.saved);
+  }
+
+  // ---------- map state ----------
+  private applyStates() {
+    const sel = this.selected?.id;
+    this.layer.setStates((p) => {
+      if (p.id === sel) return STATE.selected;
+      if (!pinVisible(p, this.filter)) return STATE.hidden;
+      return this.filter.found.has(p.id) ? STATE.found : STATE.normal;
+    });
+  }
+
+  // ---------- chrome: top bar, search, map controls ----------
+  private q<T extends HTMLElement>(sel: string) {
+    return this.root.querySelector(sel) as T;
+  }
+
+  private bindChrome() {
+    const search = this.q<HTMLInputElement>("#search");
+    const results = this.q<HTMLElement>("#search-results");
+    const showResults = () => {
+      const hits = searchPins(this.data.pins, search.value, 30);
+      results.replaceChildren(
+        ...hits.map((p) =>
+          el("button", { class: "result", type: "button", onclick: () => { this.select(p, true); results.hidden = true; search.blur(); } },
+            el("span", { class: "dot", style: `--c:${this.kindByKey.get(p.kind)?.colour}` }, this.kindByKey.get(p.kind)?.icon ?? ""),
+            el("span", { class: "r-main" }, el("b", {}, p.title ?? p.name), el("small", {}, [p.type, p.area].filter(Boolean).join(" · "))),
+          ),
+        ),
+      );
+      if (!hits.length && search.value.trim()) results.append(el("p", { class: "empty" }, "No matches. Try a place name, like Key Lento."));
+      results.hidden = !search.value.trim();
+    };
+    search.addEventListener("input", showResults);
+    search.addEventListener("focus", showResults);
+    search.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") (results.querySelector(".result") as HTMLElement | null)?.click();
+      if (e.key === "Escape") { search.value = ""; results.hidden = true; search.blur(); }
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!(e.target as HTMLElement).closest(".search")) results.hidden = true;
+    });
+    document.addEventListener("keydown", (e) => {
+      const typing = (e.target as HTMLElement).closest("input, textarea");
+      if (e.key === "/" && !typing) { e.preventDefault(); search.focus(); }
+      if (e.key === "Escape" && !typing) this.select(null);
+    });
+
+    const mode = this.q<HTMLButtonElement>("#mode");
+    const setModeLabel = () => { mode.textContent = this.saved.mode === "3d" ? "2D" : "3D"; mode.setAttribute("aria-label", `Switch to ${mode.textContent} view`); };
+    mode.addEventListener("click", () => { this.saved.mode = this.saved.mode === "3d" ? "2d" : "3d"; this.view.setMode(this.saved.mode); setModeLabel(); save(this.saved); });
+    setModeLabel();
+    this.view.setMode(this.saved.mode);
+
+    const theme = this.q<HTMLButtonElement>("#theme");
+    const applyTheme = () => {
+      document.documentElement.dataset.map = this.saved.theme;
+      theme.textContent = this.saved.theme === "dusk" ? "☀" : "☾";
+      theme.setAttribute("aria-label", this.saved.theme === "dusk" ? "Day map" : "Dusk map");
+      this.view.setTheme(this.saved.theme);
+    };
+    theme.addEventListener("click", () => { this.saved.theme = this.saved.theme === "dusk" ? "day" : "dusk"; applyTheme(); save(this.saved); });
+    applyTheme();
+
+    this.q("#zoom-in").addEventListener("click", () => this.view.zoom(0.6));
+    this.q("#zoom-out").addEventListener("click", () => this.view.zoom(1.6));
+    this.q("#home").addEventListener("click", () => this.view.home());
+    const compass = this.q<HTMLButtonElement>("#compass");
+    compass.addEventListener("click", () => this.view.resetNorth());
+    const spin = () => { compass.style.setProperty("--rot", `${this.view.heading()}rad`); requestAnimationFrame(spin); };
+    spin();
+
+    this.q("#open-credits").addEventListener("click", () => this.openCredits());
+    this.q("#sheet-toggle").addEventListener("click", () => this.root.classList.toggle("sheet-open"));
+    this.root.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) =>
+      b.addEventListener("click", () => { this.tab = b.dataset.tab as Tab; this.renderSide(); }),
+    );
+  }
+
+  hover(p: Pin | null, x: number, y: number) {
+    const tip = this.q<HTMLElement>("#tip");
+    if (!p) { tip.hidden = true; return; }
+    tip.replaceChildren(el("b", {}, p.title ?? p.name), el("small", {}, p.kind === "secret" && p.status ? STATUS_LABEL[p.status] : p.type));
+    tip.style.transform = `translate(${x + 14}px, ${y + 14}px)`;
+    tip.hidden = false;
+  }
+
+  // ---------- sidebar ----------
+  private renderSide() {
+    this.root.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === this.tab)));
+    const body = this.q<HTMLElement>("#side-body");
+    body.replaceChildren(this.tab === "secrets" ? this.secretsTab() : this.tab === "layers" ? this.layersTab() : this.progressTab());
+  }
+
+  private secretsTab(): HTMLElement {
+    const secrets = this.data.pins.filter((p) => p.kind === "secret");
+    const all = [...secrets, ...this.data.unplaced];
+    const count = (s: Status) => all.filter((x) => (x.status ?? "single") === s).length;
+
+    const chips = el("div", { class: "chips", role: "group", "aria-label": "Filter by status" },
+      ...STATUS_ORDER.map((s) =>
+        el("button", {
+          type: "button", class: `chip st-${s}`, "aria-pressed": String(this.filter.statuses.has(s)),
+          onclick: () => {
+            this.filter.statuses.has(s) ? this.filter.statuses.delete(s) : this.filter.statuses.add(s);
+            this.persist(); this.applyStates(); this.renderSide();
+          },
+        }, STATUS_LABEL[s], el("span", { class: "n" }, count(s))),
+      ),
+    );
+
+    const onMapOff = !this.filter.kinds.has("secret");
+    const sorted = secrets
+      .filter((p) => this.filter.statuses.has(p.status ?? "single"))
+      .sort((a, b) => STATUS_ORDER.indexOf(a.status ?? "single") - STATUS_ORDER.indexOf(b.status ?? "single") || (a.title ?? a.name).localeCompare(b.title ?? b.name));
+    const unplaced = this.data.unplaced.filter((u) => this.filter.statuses.has(u.status ?? "single"));
+
+    return el("div", { class: "tab" },
+      el("p", { class: "lede" }, `${all.length} secrets, easter eggs and myths. Each one says how sure we are and where the information came from.`),
+      chips,
+      onMapOff && el("button", { type: "button", class: "notice", onclick: () => { this.filter.kinds.add("secret"); this.persist(); this.applyStates(); this.renderSide(); } }, "Secrets are hidden on the map. Show them"),
+      el("h3", { class: "sub" }, `On the map · ${sorted.length}`),
+      el("ul", { class: "list" }, ...sorted.map((p) => this.secretRow(p))),
+      el("h3", { class: "sub" }, `No location yet · ${unplaced.length}`),
+      el("p", { class: "hint" }, "Reported, but nobody has published where. Found one? Add it."),
+      el("ul", { class: "list" }, ...unplaced.map((u) => this.unplacedRow(u))),
+    );
+  }
+
+  private secretRow(p: Pin) {
+    const found = this.filter.found.has(p.id);
+    return el("li", {},
+      el("button", { type: "button", class: `row${found ? " done" : ""}${this.selected?.id === p.id ? " on" : ""}`, onclick: () => this.select(p, true) },
+        el("span", { class: `pill st-${p.status ?? "single"}` }, STATUS_LABEL[p.status ?? "single"]),
+        el("span", { class: "row-title" }, p.title ?? p.name),
+        el("small", {}, [p.area || p.near?.name, p.precision === "landmark" ? "approx." : ""].filter(Boolean).join(" · ")),
+      ),
+    );
+  }
+
+  private unplacedRow(u: Unplaced) {
+    return el("li", {},
+      el("button", { type: "button", class: "row", onclick: () => this.showDetail(null, u) },
+        el("span", { class: `pill st-${u.status ?? "single"}` }, STATUS_LABEL[u.status ?? "single"]),
+        el("span", { class: "row-title" }, u.title ?? u.id),
+      ),
+    );
+  }
+
+  private layersTab(): HTMLElement {
+    const counts = countByKind(this.data.pins, this.filter.found);
+    const groups = this.data.groups.map((g) => {
+      const kinds = this.data.kinds.filter((k) => k.group === g && counts.get(k.key)?.total);
+      if (!kinds.length) return null;
+      const allOn = kinds.every((k) => this.filter.kinds.has(k.key));
+      return el("section", { class: "group" },
+        el("div", { class: "group-head" },
+          el("h3", {}, g),
+          el("button", {
+            type: "button", class: "link-btn",
+            onclick: () => { kinds.forEach((k) => (allOn ? this.filter.kinds.delete(k.key) : this.filter.kinds.add(k.key))); this.persist(); this.applyStates(); this.renderSide(); },
+          }, allOn ? "Hide all" : "Show all"),
+        ),
+        el("div", { class: "kinds" },
+          ...kinds.map((k) => {
+            const c = counts.get(k.key)!;
+            const id = `k-${k.key}`;
+            const input = el("input", { type: "checkbox", id, checked: this.filter.kinds.has(k.key) }) as HTMLInputElement;
+            input.addEventListener("change", () => { input.checked ? this.filter.kinds.add(k.key) : this.filter.kinds.delete(k.key); this.persist(); this.applyStates(); });
+            return el("label", { class: "kind", for: id }, input,
+              el("span", { class: "dot", style: `--c:${k.colour}` }, k.icon),
+              el("span", { class: "k-name" }, k.name),
+              el("span", { class: "k-count" }, k.pinnable && c.found ? `${c.found}/${c.total}` : c.total),
+            );
+          }),
+        ),
+      );
+    });
+
+    const hide = el("input", { type: "checkbox", id: "hide-found", checked: this.filter.hideFound }) as HTMLInputElement;
+    hide.addEventListener("change", () => { this.filter.hideFound = hide.checked; this.persist(); this.applyStates(); });
+    const labels = el("input", { type: "checkbox", id: "show-labels", checked: this.saved.labels }) as HTMLInputElement;
+    labels.addEventListener("change", () => { this.saved.labels = labels.checked; this.view.showLabels = labels.checked; save(this.saved); });
+
+    return el("div", { class: "tab" },
+      el("div", { class: "toggles" },
+        el("label", { class: "switch", for: "hide-found" }, hide, "Hide what I've found"),
+        el("label", { class: "switch", for: "show-labels" }, labels, "Area names"),
+      ),
+      ...groups,
+    );
+  }
+
+  private progressTab(): HTMLElement {
+    const counts = countByKind(this.data.pins, this.filter.found);
+    const trackable = this.data.kinds.filter((k) => k.pinnable && counts.get(k.key)?.total);
+    let total = 0, found = 0;
+    trackable.forEach((k) => { const c = counts.get(k.key)!; total += c.total; found += c.found; });
+    const pct = total ? Math.round((found / total) * 100) : 0;
+
+    const file = el("input", { type: "file", accept: "application/json,.json", id: "import-file", class: "visually-hidden" }) as HTMLInputElement;
+    const status = el("p", { class: "hint", role: "status" });
+    file.addEventListener("change", async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      try {
+        const r = importProgress(await f.text());
+        r.found.forEach((id) => this.pinById.has(id) && this.filter.found.add(id));
+        Object.assign(this.saved.notes, r.notes);
+        this.persist(); this.applyStates(); this.renderSide();
+        this.q<HTMLElement>("#side-body .hint[role=status]")?.replaceChildren(`Imported ${r.found.length} found places.`);
+      } catch (e) {
+        status.textContent = (e as Error).message;
+      }
+    });
+
+    return el("div", { class: "tab" },
+      el("div", { class: "big-progress" },
+        el("b", {}, `${pct}%`),
+        el("span", {}, `${found} of ${total} collectibles, activities and secrets found`),
+        el("div", { class: "bar" }, el("i", { style: `width:${pct}%` })),
+      ),
+      el("ul", { class: "progress-list" },
+        ...trackable.map((k) => {
+          const c = counts.get(k.key)!;
+          const p = Math.round((c.found / c.total) * 100);
+          return el("li", {},
+            el("span", { class: "dot", style: `--c:${k.colour}` }, k.icon),
+            el("span", { class: "k-name" }, k.name),
+            el("span", { class: "k-count" }, `${c.found}/${c.total}`),
+            el("div", { class: "bar thin" }, el("i", { style: `width:${p}%;--c:${k.colour}` })),
+          );
+        }),
+      ),
+      el("div", { class: "actions" },
+        el("button", {
+          type: "button", class: "btn",
+          onclick: () => {
+            const blob = new Blob([exportProgress(this.saved)], { type: "application/json" });
+            const a = el("a", { href: URL.createObjectURL(blob), download: `leonida-secrets-progress-${new Date().toISOString().slice(0, 10)}.json` });
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          },
+        }, "Save progress file"),
+        el("label", { class: "btn", for: "import-file" }, "Load progress file"), file,
+      ),
+      status,
+      el("p", { class: "hint" }, "Progress and notes stay in this browser. Save a progress file to move them to another device."),
+    );
+  }
+
+  // ---------- selection & detail ----------
+  select(p: Pin | null, fly = false) {
+    this.selected = p;
+    this.applyStates();
+    if (p) {
+      if (fly) this.view.flyToPin(p);
+      if (location.hash !== `#pin=${p.id}`) history.replaceState(null, "", `#pin=${encodeURIComponent(p.id)}`);
+      this.showDetail(p);
+    } else {
+      if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+      this.q<HTMLElement>("#detail").hidden = true;
+    }
+    if (this.tab === "secrets") this.renderSide();
+  }
+
+  private openFromHash() {
+    const m = location.hash.match(/^#pin=(.+)$/);
+    const p = m && this.pinById.get(decodeURIComponent(m[1]));
+    if (p && p.id !== this.selected?.id) {
+      if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.statuses.add(p.status ?? "single"); this.filter.hideFound = false; }
+      this.select(p, true);
+    }
+  }
+
+  private showDetail(p: Pin | null, unplaced?: Unplaced) {
+    const box = this.q<HTMLElement>("#detail");
+    const info: SecretInfo & { id: string } = p ?? unplaced!;
+    const kind = p ? this.kindByKey.get(p.kind) : this.kindByKey.get("secret");
+    const isSecret = !p || p.kind === "secret";
+    const title = info.title ?? p?.name ?? "";
+
+    const parts: (HTMLElement | false)[] = [];
+    parts.push(
+      el("header", { class: "d-head" },
+        el("span", { class: "dot big", style: `--c:${kind?.colour}` }, kind?.icon ?? ""),
+        el("div", {},
+          el("h2", { id: "detail-title" }, title),
+          el("p", { class: "d-meta" }, [p?.type, p?.area].filter(Boolean).join(" · ") || "Location unknown"),
+        ),
+        el("button", { type: "button", class: "icon-btn close", "aria-label": "Close", onclick: () => (p ? this.select(null) : (box.hidden = true)) }, "✕"),
+      ),
+    );
+
+    if (isSecret) {
+      const st = info.status ?? "single";
+      parts.push(el("div", { class: "d-status" },
+        el("span", { class: `pill st-${st}` }, STATUS_LABEL[st]),
+        el("small", {}, p?.precision === "exact" ? "Exact spot" : p?.precision === "landmark" ? `Placed next to ${p.near?.name}. The exact spot isn't published yet.` : "No location published yet"),
+      ));
+    }
+
+    const text = info.summary || p?.desc;
+    if (text) parts.push(el("p", { class: "d-text" }, text));
+    if (info.summary && p?.desc && p.desc !== info.summary) parts.push(el("p", { class: "d-text muted" }, `Open GTA 6 Map says: ${p.desc}`));
+    if (info.how) parts.push(el("div", { class: "d-how" }, el("h3", {}, "How to find it"), el("p", {}, info.how)));
+    if (p?.real) parts.push(el("p", { class: "d-real" }, el("b", {}, "Real-life inspiration: "), p.real));
+
+    // Video proof
+    const clips = info.clips ?? [];
+    if (isSecret) {
+      parts.push(el("div", { class: "d-clips" },
+        el("h3", {}, "Video proof"),
+        ...(clips.length
+          ? clips.map((c) => el("figure", {},
+              el("iframe", {
+                src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.youtube)}?start=${Math.floor(c.start ?? 0)}&rel=0`,
+                title: c.title ?? `Clip of ${title}`, loading: "lazy", allow: "encrypted-media; picture-in-picture", allowfullscreen: true,
+                referrerpolicy: "strict-origin-when-cross-origin",
+              }),
+              el("figcaption", {}, c.title ?? "", c.channel ? ` · ${c.channel}` : ""),
+            ))
+          : [el("p", { class: "hint" }, "No clip yet. A clip that shows it in-game moves this to Verified.")]),
+      ));
+    }
+
+    if (p?.shot) parts.push(el("p", {}, link(p.shot, "View screenshot on Open GTA 6 Map ↗", "ext")));
+
+    // Related & nearby
+    const related = (info.related ?? []).map((id) => this.pinById.get(id)).filter((x): x is Pin => !!x);
+    if (related.length) parts.push(el("div", { class: "d-related" }, el("h3", {}, "Connected"), this.pinButtons(related)));
+    if (p) {
+      const near = nearby(this.data.pins.filter((x) => pinVisible(x, this.filter) || x.kind === "secret"), p, NEARBY_RADIUS, 8);
+      if (near.length) parts.push(el("div", { class: "d-related" }, el("h3", {}, "Nearby"), this.pinButtons(near.map((n) => n.p), near.map((n) => `${unitsToMetres(n.d)} m`))));
+    }
+
+    // Your stuff
+    if (p) {
+      const pinnable = this.kindByKey.get(p.kind)?.pinnable;
+      const found = this.filter.found.has(p.id);
+      const notes = el("textarea", { id: "pin-notes", rows: 2, placeholder: "Your notes (saved in this browser)", maxlength: 2000 }) as HTMLTextAreaElement;
+      notes.value = this.saved.notes[p.id] ?? "";
+      notes.addEventListener("input", () => { notes.value.trim() ? (this.saved.notes[p.id] = notes.value) : delete this.saved.notes[p.id]; save(this.saved); });
+      const shareMsg = el("span", { class: "hint", role: "status" });
+      parts.push(el("div", { class: "d-actions" },
+        pinnable && el("button", {
+          type: "button", class: `btn${found ? " on" : ""}`, "aria-pressed": String(found),
+          onclick: () => { found ? this.filter.found.delete(p.id) : this.filter.found.add(p.id); this.persist(); this.applyStates(); this.showDetail(p); if (this.tab !== "layers") this.renderSide(); },
+        }, found ? "✓ Found" : "Mark as found"),
+        el("button", {
+          type: "button", class: "btn ghost",
+          onclick: async () => {
+            const url = `${location.origin}${location.pathname}#pin=${encodeURIComponent(p.id)}`;
+            try { await navigator.clipboard.writeText(url); shareMsg.textContent = "Link copied"; } catch { shareMsg.textContent = url; }
+          },
+        }, "Copy link"),
+        shareMsg,
+      ), notes);
+    }
+
+    parts.push(this.sourcesBlock(p, info, title));
+    box.replaceChildren(...parts.filter((x): x is HTMLElement => !!x));
+    box.hidden = false;
+    box.scrollTop = 0;
+  }
+
+  private pinButtons(pins: Pin[], extra?: string[]) {
+    return el("ul", { class: "mini-list" }, ...pins.map((x, i) =>
+      el("li", {}, el("button", { type: "button", onclick: () => this.select(x, true) },
+        el("span", { class: "dot", style: `--c:${this.kindByKey.get(x.kind)?.colour}` }, this.kindByKey.get(x.kind)?.icon ?? ""),
+        el("span", {}, x.title ?? x.name),
+        extra && el("small", {}, extra[i]),
+      )),
+    ));
+  }
+
+  private sourcesBlock(p: Pin | null, info: SecretInfo & { id: string }, title: string) {
+    const items: HTMLElement[] = [];
+    const ds = p?.src ? this.credits.datasets.find((d) => d.id === p.src) : null;
+    if (ds) items.push(el("li", {}, link(ds.repo, ds.name), ` by ${ds.author} · `, link(ds.licenceUrl, ds.licence)));
+    for (const r of info.refs ?? []) {
+      const ref = this.refById.get(r);
+      if (ref) items.push(el("li", {}, link(ref.url, ref.title), ` · ${ref.author ? `${ref.author}, ` : ""}${ref.publisher}`));
+    }
+    for (const u of p?.links ?? []) if (safeUrl(u)) items.push(el("li", {}, link(u, hostOf(u))));
+    if (p?.near) items.push(el("li", {}, `Position: next to “${p.near.name}” from Open GTA 6 Map`));
+
+    const issue = REPO_URL
+      ? `${REPO_URL}/issues/new?title=${encodeURIComponent(`Fix: ${title}`)}&body=${encodeURIComponent(`Pin: ${info.id}\n\nWhat's wrong or missing:\n\nSource or clip (link):\n`)}`
+      : "";
+    return el("footer", { class: "d-sources" },
+      el("h3", {}, "Sources"),
+      el("ul", {}, ...items),
+      issue && link(issue, "Suggest a fix or add a clip ↗", "ext"),
+    );
+  }
+
+  // ---------- credits ----------
+  private openCredits() {
+    const dlg = this.q<HTMLDialogElement>("#credits");
+    const c = this.credits;
+    dlg.querySelector(".credits-body")!.replaceChildren(
+      el("p", {}, "This map only copies data whose licence allows it, and credits every source. Text for secrets is written here; facts link back to where they were reported."),
+      el("h3", {}, "Map data"),
+      ...c.datasets.map((d) => el("div", { class: "credit" },
+        el("b", {}, link(d.repo, d.name)), ` by ${d.author}. `, link(d.licenceUrl, d.licence), `. ${d.pins.toLocaleString()} pins, coastline, surfaces, roads and railways.`,
+        el("br"), el("small", {}, `Pinned to commit `, link(`${d.repo}/tree/${d.commit}`, d.commit.slice(0, 7)), `. Changes: ${d.changes}`),
+      )),
+      el("h3", {}, "Articles and guides cited for secrets"),
+      el("ul", { class: "ref-list" }, ...c.references.map((r) => el("li", {}, link(r.url, r.title), ` · ${r.author ? `${r.author}, ` : ""}${r.publisher} · cited ${r.cited}×`))),
+      el("h3", {}, "Other GTA VI maps"),
+      el("p", { class: "hint" }, "Listed so you can compare. Nothing is copied from maps that don't offer an open licence."),
+      el("ul", { class: "ref-list" }, ...c.sites.map((s) => el("li", {}, link(s.url, s.name), ` · ${s.licence} · ${s.imported ? "imported" : "not copied"}. ${s.note}`))),
+      el("h3", {}, "Software"),
+      el("p", {}, link("https://threejs.org", "three.js"), " (MIT) renders the 3D map."),
+      el("h3", {}, "Disclaimer"),
+      el("p", { class: "hint" }, "Fan-made and unofficial. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related names are trademarks of Take-Two Interactive. No Rockstar map art, logos or in-game screenshots are hosted here; screenshots open on their source site."),
+      el("p", { class: "hint" }, `Map data fetched ${new Date(c.dataFetchedAt).toLocaleDateString()}.`),
+    );
+    dlg.showModal();
+  }
+}
