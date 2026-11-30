@@ -28,7 +28,9 @@ by gtadb.org and all contributors, <https://github.com/rolux/gtadb.org>.
 
 Changes made here: the "day" tiles (zoom 0–6) are drawn as the ground of a
 3D scene and tinted per theme; building footprints in `data/buildings.json`
-are traced from the zoom-5 tiles, with heights estimated by this project.
+are traced from the zoom-5 tiles, with heights estimated by this project; the
+road network in `public/data/roads.json`, which routes follow, is traced from
+the zoom-4 tiles.
 Fetched with a sparse git checkout at the commit pinned in
 `scripts/sources.mjs`, never live from gtadb.org.
 

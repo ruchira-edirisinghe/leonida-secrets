@@ -65,5 +65,5 @@ export const TILES = {
   commit: "b1dcf103283475a78c4eabff15eb7718c4d3e0bc",
   set: "day",
   maxZ: 6,
-  changes: "Drawn as the ground of a 3D scene, and colour-graded for the night map; building footprints traced from zoom 5.",
+  changes: "Drawn as the ground of a 3D scene, and colour-graded for the night map; building footprints traced from zoom 5, and the road network routes follow traced from zoom 4.",
 };
