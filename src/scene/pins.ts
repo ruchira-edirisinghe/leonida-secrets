@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Kind, Pin } from "../types";
-import { PIN_H, toWorldX, toWorldZ } from "./coords";
+import { PIN_Y, toWorldX, toWorldZ } from "./coords";
 import { makeMarkerAtlas, MARKER_FRAG } from "./markers";
 
 const VERT = /* glsl */ `
@@ -10,6 +10,8 @@ attribute float aState;
 attribute float aSize;
 uniform float uDpr;
 uniform float uScale;
+uniform float uViewH;
+uniform float uLift;
 varying vec3 vColor;
 varying float vIcon;
 varying float vState;
@@ -20,6 +22,8 @@ void main() {
   if (aState > 1.5) s = aSize * max(uScale, 0.9) * 1.45;
   if (aState < -0.5) { s = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
   gl_PointSize = s * uDpr;
+  // Anchor the marker's tip, not its centre, on the spot: lift the sprite by half its height on screen.
+  gl_Position.y += uLift * (s * uDpr / uViewH) * gl_Position.w;
 }`;
 
 const HALO_FRAG = /* glsl */ `
@@ -27,8 +31,9 @@ uniform float uTime;
 varying vec3 vColor;
 varying float vState;
 void main() {
-  vec2 c = gl_PointCoord * 2.0 - 1.0;
-  float r = length(c);
+  // The halo pulses around the badge, which sits in the upper part of the sprite.
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  float r = length(vec2(p.x, p.y + 0.11));
   float t = fract(uTime * 0.6);
   float ring = smoothstep(0.08, 0.0, abs(r - mix(0.35, 1.0, t))) * (1.0 - t);
   if (ring < 0.01) discard;
@@ -46,6 +51,9 @@ export interface PinLayer {
   setStates(fn: (p: Pin, i: number) => number): void;
   tick(t: number, cameraDistance: number): void;
   setDpr(d: number): void;
+  setViewport(heightPx: number): void;
+  /** How far above its spot pin i's badge centre is drawn, in CSS pixels. */
+  lift(i: number): number;
 }
 
 export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
@@ -60,7 +68,7 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
   pins.forEach((p, i) => {
     const secret = p.kind === "secret";
     positions[i * 3] = toWorldX(p.x);
-    positions[i * 3 + 1] = PIN_H + (secret ? 0.6 : 0);
+    positions[i * 3 + 1] = PIN_Y;
     positions[i * 3 + 2] = toWorldZ(p.y);
     const k = kinds[kindIndex.get(p.kind) ?? 0];
     tmp.set(k.colour).convertSRGBToLinear();
@@ -78,7 +86,10 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
   stateAttr.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute("aState", stateAttr);
 
-  const uniforms = { uAtlas: { value: makeMarkerAtlas(kinds) }, uDpr: { value: 1 }, uScale: { value: 1 }, uTime: { value: 0 } };
+  const uniforms = {
+    uAtlas: { value: makeMarkerAtlas(kinds) }, uDpr: { value: 1 }, uScale: { value: 1 }, uTime: { value: 0 },
+    uViewH: { value: 800 }, uLift: { value: 1 },
+  };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: MARKER_FRAG, uniforms, transparent: true, depthTest: false, depthWrite: false });
   const points = new THREE.Points(geo, mat);
   points.renderOrder = 10;
@@ -92,7 +103,10 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
   haloGeo.setAttribute("aIcon", geo.getAttribute("aIcon"));
   haloGeo.setAttribute("aState", stateAttr);
   haloGeo.setAttribute("aSize", new THREE.BufferAttribute(haloSizes, 1));
-  const haloMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HALO_FRAG, uniforms, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+  // The halo is a bigger sprite, so it is lifted to sit around the badge, not by its own half size.
+  // Badge centre: 0.61 of a 40 px secret marker above the spot; the halo ring is drawn 0.11 of its half size above its centre.
+  const haloUniforms = { ...uniforms, uLift: { value: (0.61 * 40 - 0.11 * 42) / 42 } };
+  const haloMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HALO_FRAG, uniforms: haloUniforms, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
   const halo = new THREE.Points(haloGeo, haloMat);
   halo.renderOrder = 9;
   halo.frustumCulled = false;
@@ -112,6 +126,14 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
     },
     setDpr(d) {
       uniforms.uDpr.value = d;
+    },
+    setViewport(h) {
+      uniforms.uViewH.value = h * uniforms.uDpr.value;
+    },
+    lift(i) {
+      const s = state[i] > 1.5 ? sizes[i] * Math.max(uniforms.uScale.value, 0.9) * 1.45 : sizes[i] * uniforms.uScale.value;
+      // The badge centre sits at 0.22 of the half-height above the sprite centre, which is half a size above the spot.
+      return s * 0.5 + s * 0.5 * 0.22;
     },
   };
 }

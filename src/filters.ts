@@ -110,3 +110,11 @@ export function nearby(pins: Pin[], center: Pin, radius: number, limit = 12): { 
 
 /** 1 Open GTA 6 Map unit is about 32 in-game metres. */
 export const unitsToMetres = (u: number) => Math.round(u * 32);
+
+/** Search words for finding videos of a pin on YouTube. Unnamed places search by type and area instead. */
+export function youtubeQuery(p: Pin): string {
+  const name = p.title ?? p.name;
+  const area = p.area.split(", ")[0] ?? "";
+  const base = name.startsWith("Unnamed") ? `${p.type} ${area}` : `${name} ${area}`;
+  return `GTA 6 ${base}`.replace(/\s+/g, " ").trim();
+}

@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "fetch-data": "node scripts/fetch-sources.mjs",
+    "fetch-tiles": "node scripts/fetch-tiles.mjs",
     "data": "node scripts/build-data.mjs",
     "fonts": "node scripts/copy-fonts.mjs",
     "dev": "vite --port 5181 --strictPort --host 127.0.0.1",

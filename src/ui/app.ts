@@ -1,5 +1,5 @@
 import { DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
-import { countByKind, nearby, pinVisible, searchPins, secretGroup, secretMatches, SECRET_GROUPS, SECRET_VIEWS, unitsToMetres, type FilterState, type SecretView } from "../filters";
+import { countByKind, nearby, pinVisible, searchPins, secretGroup, secretMatches, SECRET_GROUPS, SECRET_VIEWS, unitsToMetres, youtubeQuery, type FilterState, type SecretView } from "../filters";
 import type { PinLayer } from "../scene/pins";
 import { markerDataUrl } from "../scene/markers";
 import { STATE } from "../scene/pins";
@@ -559,7 +559,8 @@ export class App {
     const title = info.title ?? p?.name ?? "";
     const clips = info.clips ?? [];
     const close = () => (p ? this.select(null) : (box.hidden = true));
-    const ytSearch = p ? `https://www.youtube.com/results?search_query=${encodeURIComponent(`GTA 6 ${title} ${p.area.split(", ")[0] ?? ""}`.trim())}` : "";
+    // Videos for every pin: a YouTube search, since no open dataset lists clips per location.
+    const ytSearch = p ? `https://www.youtube.com/results?search_query=${encodeURIComponent(youtubeQuery(p))}` : "";
 
     // Media: the first clip as a click-to-play preview (the player only loads on click), or a sunset banner.
     let media: HTMLElement;
@@ -611,7 +612,7 @@ export class App {
     if (text) parts.push(sec("What it is", el("p", {}, text),
       info.summary && p?.desc && p.desc !== info.summary ? el("p", { class: "muted" }, `Open GTA 6 Map says: ${p.desc}`) : false));
     if (info.how) parts.push(sec("How to get there", el("p", {}, info.how)));
-    if (p?.real) parts.push(sec("Real-life inspiration", el("p", {}, p.real)));
+    if (p?.real) parts.push(sec(p.realUnconfirmed ? "Real-life inspiration (unconfirmed)" : "Real-life inspiration", el("p", {}, p.real)));
     // Videos
     const moreClips = clips.slice(1);
     // The banner already offers a YouTube search when there are no clips, so this section is for clips and secrets.
@@ -627,6 +628,7 @@ export class App {
       ));
     }
     if (p?.shot) parts.push(sec("Screenshot", link(p.shot, "View it on Open GTA 6 Map ↗", "ext")));
+    if (p?.page && p.photos) parts.push(sec("Photos", link(p.page, "In-game and real-life photos on GTA VI Landmarks ↗", "ext")));
     // Connected & nearby
     const related = (info.related ?? []).map((id) => this.pinById.get(id)).filter((x): x is Pin => !!x);
     if (related.length) parts.push(sec("Connected", this.pinButtons(related)));
@@ -701,7 +703,11 @@ export class App {
       if (ref) items.push(el("li", {}, link(ref.url, ref.title), ` · ${ref.author ? `${ref.author}, ` : ""}${ref.publisher}`));
     }
     for (const u of p?.links ?? []) if (safeUrl(u)) items.push(el("li", {}, link(u, hostOf(u))));
-    if (p?.near) items.push(el("li", {}, `Position: next to “${p.near.name}” from Open GTA 6 Map`));
+    if (p?.page) items.push(el("li", {}, link(p.page, "This place on GTA VI Landmarks")));
+    if (p?.near) {
+      const nearSrc = this.credits.datasets.find((d) => d.id === this.pinById.get(p.near!.id)?.src)?.name ?? "the map data";
+      items.push(el("li", {}, `Position: next to “${p.near.name}” from ${nearSrc}`));
+    }
 
     const issue = REPO_URL
       ? `${REPO_URL}/issues/new?title=${encodeURIComponent(`Fix: ${title}`)}&body=${encodeURIComponent(`Pin: ${info.id}\n\nWhat's wrong or missing:\n\nSource or clip (link):\n`)}`
@@ -721,9 +727,15 @@ export class App {
       el("p", {}, "This map only copies data whose licence allows it, and credits every source. Text for secrets is written here; facts link back to where they were reported."),
       el("h3", {}, "Map data"),
       ...c.datasets.map((d) => el("div", { class: "credit" },
-        el("b", {}, link(d.repo, d.name)), ` by ${d.author}. `, link(d.licenceUrl, d.licence), `. ${d.pins.toLocaleString()} pins, coastline, surfaces, roads and railways.`,
+        el("b", {}, link(d.repo, d.name)), ` by ${d.author}. `, link(d.licenceUrl, d.licence), `. ${d.pins.toLocaleString()} pins.`,
         el("br"), el("small", {}, `Pinned to commit `, link(`${d.repo}/tree/${d.commit}`, d.commit.slice(0, 7)), `. Changes: ${d.changes}`),
       )),
+      el("h3", {}, "Map tiles"),
+      el("div", { class: "credit" },
+        el("b", {}, link(c.tiles.site, c.tiles.name)), ` by ${c.tiles.author}. `, link(c.tiles.licenceUrl, c.tiles.licence),
+        `. The 3D ground, and the ${c.tiles.buildings.toLocaleString()} building footprints traced from it.`,
+        el("br"), el("small", {}, `Pinned to commit `, link(`${c.tiles.repo}/tree/${c.tiles.commit}`, c.tiles.commit.slice(0, 7)), `. Changes: ${c.tiles.changes} Building heights are estimates.`),
+      ),
       el("h3", {}, "Articles and guides cited for secrets"),
       el("ul", { class: "ref-list" }, ...c.references.map((r) => el("li", {}, link(r.url, r.title), ` · ${r.author ? `${r.author}, ` : ""}${r.publisher} · cited ${r.cited}×`))),
       el("h3", {}, "Other GTA VI maps"),

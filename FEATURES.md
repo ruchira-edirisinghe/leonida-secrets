@@ -16,9 +16,12 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Myths and unplaced secrets | Rare | ✅ Listed separately, never given made-up coordinates |
 | Video proof per secret | Rare | ✅ YouTube embeds at a timestamp (add clips in `data/secrets.json`) |
 | Nearby radar | lociAI community map | ✅ Nearby pins with distance in metres |
-| Real-life counterparts | Open GTA 6 Map | ✅ Shown on place pins |
+| Real-life counterparts | Open GTA 6 Map, gtadb | ✅ Shown on place pins, marked when unconfirmed |
+| Every named landmark | gtadb, gta6map.city | ✅ 4,976 landmarks from GTA VI Landmarks |
+| Videos for every location | Rare | ✅ YouTube link on every pin, embedded clips on secrets |
 | Share a pin | Most maps | ✅ `#pin=<id>` links |
-| 3D map | None found | ✅ Extruded land, buildings, roads, tilt and rotate |
+| 3D map | None found | ✅ Real map tiles as the ground (street-level detail), 3D buildings traced from them, tilt and rotate |
+| Pins on the exact spot in 3D | — | ✅ Marker tips are anchored to the ground at every tilt |
 | 2D map | All | ✅ Top-down mode |
 | Day / night look | Open GTA 6 Map | ✅ Dusk and day themes in a Vice City sunset style |
 | Category marker icons | All | ✅ Original badge markers with line icons (Tabler, MIT), one per category |
@@ -32,7 +35,6 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 
 | Feature | Notes |
 | --- | --- |
-| Second open dataset (gtadb.org, CC BY 4.0) | Needs conversion from in-game coordinates (−16384..16384) and de-duplication |
 | GTA6Maps dataset (CC BY 4.0) | Coordinates are 0–1 with no stated image; needs calibration points first |
 | Installable offline app (PWA) | Cache data and the app shell |
 | Route planner | Shortest order through selected collectibles |
@@ -41,7 +43,8 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Community verification | Votes or "I saw it" reports; needs a small backend |
 | Accounts and sync | Optional; the progress file covers moving devices for now |
 | More languages | UI strings first, then secrets |
-| Terrain elevation | Leonida is mostly flat; add relief only from an openly licensed height source |
+| Terrain elevation | Leonida is mostly flat; gtadb's elevation grid isn't in its repository, so relief waits for an openly published height source |
+| Real building heights | Footprints are traced from the tiles; heights are estimates until a source lists them |
 | Landmark models | Simple low-poly models for well-known landmarks, made here |
 
 ## Won't do

@@ -2,11 +2,11 @@
   "_about": "Other GTA VI maps and datasets. Listed and linked on the credits page. Only entries with imported: true are copied into this site, and only because their licence allows it.",
   "sites": [
     { "name": "Open GTA 6 Map", "url": "https://github.com/fbritoferreira/gta6", "licence": "CC BY 4.0", "imported": true, "note": "Base locations, places, coastline, surfaces, roads and railways." },
-    { "name": "gtadb.org", "url": "https://gtadb.org", "licence": "CC BY 4.0", "imported": false, "note": "Open, in-game coordinates. Planned as a second import with coordinate conversion." },
+    { "name": "GTA VI Landmarks (gtadb.org)", "url": "https://map.gtadb.org", "licence": "CC BY 4.0", "imported": true, "note": "Every named landmark with in-game and real-life addresses, read from its git repository. Photos are linked, not copied." },
     { "name": "GTA6Maps dataset", "url": "https://gta6maps.io/gta-6/map-data", "licence": "CC BY 4.0", "imported": false, "note": "798 markers in 0–1 coordinates. Needs calibration before import." },
     { "name": "MapGenie / IGN Leonida map", "url": "https://mapgenie.io", "licence": "All rights reserved", "imported": false, "note": "Not copied. Link only." },
     { "name": "GTABase map", "url": "https://www.gtabase.com/gta-6/map/", "licence": "All rights reserved", "imported": false, "note": "Not copied. Link only." },
-    { "name": "gta6map.city", "url": "https://gta6map.city/", "licence": "Not stated", "imported": false, "note": "Not copied. Link only." },
+    { "name": "gta6map.city", "url": "https://gta6map.city/", "licence": "Not stated", "imported": false, "note": "Its landmarks and map base come from GTA VI Landmarks, which is imported here directly. Its own markers and icons are not copied." },
     { "name": "everyeasteregg.com", "url": "https://everyeasteregg.com/map", "licence": "Not stated", "imported": false, "note": "Not copied. Link only." },
     { "name": "thegta6map.com", "url": "https://thegta6map.com/map", "licence": "Not stated", "imported": false, "note": "Not copied. Link only." },
     { "name": "vice-city.app", "url": "https://vice-city.app/map", "licence": "Not stated", "imported": false, "note": "Not copied. Link only." },

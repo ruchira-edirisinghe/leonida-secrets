@@ -4,7 +4,7 @@ A fan-made **3D map of GTA VI**: every location, collectible and activity in Leo
 
 - **6,864 pins**: collectibles, activities, crimes, places and real-life counterparts.
 - **84 secrets, easter eggs and myths**, each with a status: *Verified in-game*, *Multiple sources*, *Single source*, *Myth or theory* or *Debunked*.
-- **A 3D Leonida** built in three.js from open coastline, surface, road, railway and building-footprint data. No Rockstar map art is used.
+- **The real map in 3D**: the community-made GTA VI map tiles from [gtadb.org](https://map.gtadb.org) (CC BY 4.0) as the ground, sharp down to street level, with 3D buildings traced from those tiles.
 - **Credit on every pin** and a full credits page. Only open-licensed data is imported.
 
 > Unofficial and fan-made. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
@@ -26,10 +26,12 @@ See [FEATURES.md](FEATURES.md) for how this compares with other GTA VI maps and 
 
 | Source | Licence | Used for |
 | --- | --- | --- |
-| [Open GTA 6 Map](https://github.com/fbritoferreira/gta6) by fbritoferreira and contributors | CC BY 4.0 | Locations, places, categories, coastline, surfaces, building footprints, roads, railways, area names |
+| [Open GTA 6 Map](https://github.com/fbritoferreira/gta6) by fbritoferreira and contributors | CC BY 4.0 | Locations, places, categories, area names |
+| [GTA VI Landmarks](https://map.gtadb.org) by gtadb.org and all contributors | CC BY 4.0 | Every named landmark: in-game name and address, real-life counterpart, type, links to its photos |
+| [GTA VI Map Tiles](https://map.gtadb.org) by gtadb.org and all contributors | CC BY 4.0 | The 3D ground (zoom 0–6) and the building footprints traced from it |
 | Articles and guides listed in [`data/references.json`](data/references.json) | Cited, not copied | Facts behind curated secrets, rewritten in our own words with a link back |
 
-The dataset is pinned to one commit in [`scripts/sources.mjs`](scripts/sources.mjs). Maps without an open licence (MapGenie/IGN, GTABase and others) are listed on the credits page but **never copied**. Giving credit doesn't make copying someone's database allowed; a licence does.
+Each dataset is pinned to one commit in [`scripts/sources.mjs`](scripts/sources.mjs). Maps without an open licence (MapGenie/IGN, GTABase and others) are listed on the credits page but **never copied**. Giving credit doesn't make copying someone's database allowed; a licence does.
 
 Screenshots are not hosted here. Pins link to them on the source site.
 
@@ -60,6 +62,7 @@ Secrets live in [`data/secrets.json`](data/secrets.json):
 ```bash
 npm install
 npm run fetch-data   # download the pinned open datasets into data-sources/
+npm run fetch-tiles  # sparse git checkout of the gtadb map tiles into public/tiles/ (about 160 MB)
 npm run data         # build public/data/*.json
 npm run fonts        # optional: copy Pricedown from this PC into public/fonts/ (never committed);
                      # LOGO="path/to/logo.png" npm run fonts also puts a logo in public/brand/
@@ -69,6 +72,8 @@ npm run build        # data + type-check + production build in dist/
 ```
 
 Stack: Vite, TypeScript, three.js. No backend: progress and notes stay in the browser.
+
+Building footprints are traced from the tiles by `py scripts/extract-buildings.py` (numpy, pillow, opencv-python); its output, `data/buildings.json`, is committed, so you only need it after changing the tile commit. A deploy must run `npm run fetch-tiles` before `npm run build`, because the tiles aren't in git.
 
 ## Licence
 
