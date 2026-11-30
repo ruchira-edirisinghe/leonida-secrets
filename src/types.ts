@@ -46,6 +46,12 @@ export interface Pin extends SecretInfo {
   src: string | null;
   precision?: Precision;
   near?: { id: string; name: string };
+  /** The real-life counterpart is a guess that hasn't been confirmed yet. */
+  realUnconfirmed?: boolean;
+  /** This pin's page on its source site (a link for people, never fetched). */
+  page?: string;
+  /** The source page has in-game and/or real-life photos. */
+  photos?: boolean;
 }
 
 export interface Unplaced extends SecretInfo {
@@ -62,14 +68,19 @@ export interface PinData {
 export type Ring = [number, number][];
 export type Polygon = Ring[];
 
+export type LabelKind = "region" | "county" | "town" | "district" | "landmark" | "place";
+export interface MapLabel {
+  name: string;
+  x: number;
+  y: number;
+  kind: LabelKind;
+  w: number;
+}
+
 export interface WorldData {
-  land: Polygon[];
-  surface: Record<string, Polygon[]>;
   buildings: { rings: Polygon; h: number }[];
-  roads: Record<string, Ring[]>;
-  rails: Ring[];
-  labels: { name: string; x: number; y: number }[];
-  districts: { name: string; x: number; y: number }[];
+  /** Names on the map, biggest first. `w` orders labels of the same kind (bigger is named first). */
+  labels: MapLabel[];
 }
 
 export interface Dataset {
@@ -99,6 +110,7 @@ export interface Reference {
 export interface Credits {
   dataPinnedAt: string;
   datasets: Dataset[];
+  tiles: Omit<Dataset, "pins"> & { buildings: number };
   references: Reference[];
   sites: { name: string; url: string; licence: string; imported: boolean; note: string }[];
 }

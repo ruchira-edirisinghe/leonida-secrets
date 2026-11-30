@@ -5,58 +5,220 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Leonida Secrets · 3D map of GTA VI secrets and myths</title>
     <meta name="description" content="A fan-made 3D map of every GTA VI location, secret, easter egg and myth in Leonida, with a status and a source for each." />
-    <meta name="theme-color" content="#231d3f" />
+    <meta name="theme-color" content="#1b1030" />
+    <style>
+      /* Intro screen: inline so it paints before the app's code and styles arrive. src/ui/preloader.ts drives it. */
+      @font-face { font-family: "Leonida Title"; src: local("Pricedown Black"), local("Pricedown-Black"), url("/fonts/pricedown.otf") format("opentype"); font-display: swap; }
+      html, body { margin: 0; height: 100%; background: #12061f; }
+      .intro { position: fixed; inset: 0; z-index: 100; overflow: hidden; color: #fbf3ff; font: 600 15px/1.4 "Barlow", "Segoe UI", system-ui, sans-serif;
+        background: #12061f; transition: opacity 0.9s ease, transform 1.1s cubic-bezier(.6,0,.2,1), filter 0.9s ease; }
+      .intro-sky { position: absolute; inset: 0 0 32% 0; overflow: hidden;
+        background: linear-gradient(180deg, #12061f 0%, #2b0f47 28%, #6b1f6f 55%, #d23f7c 82%, #ff8f4e 100%); }
+      .intro-stars { position: absolute; inset: 0 0 45% 0; opacity: 0.7; animation: twinkle 4s ease-in-out infinite alternate;
+        background: radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 32%, #fff, transparent), radial-gradient(1.5px 1.5px at 44% 10%, #ffd9ec, transparent),
+          radial-gradient(1px 1px at 61% 26%, #fff, transparent), radial-gradient(1.5px 1.5px at 77% 14%, #fff, transparent), radial-gradient(1px 1px at 88% 36%, #ffd9ec, transparent),
+          radial-gradient(1px 1px at 6% 44%, #fff, transparent), radial-gradient(1px 1px at 53% 42%, #fff, transparent), radial-gradient(1.5px 1.5px at 94% 8%, #fff, transparent); }
+      .intro-sun { position: absolute; left: 50%; bottom: 0; width: min(52vmin, 460px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, 58%);
+        background: linear-gradient(180deg, #ffe680 0%, #ffb05a 38%, #ff6a7a 70%, #ff3d8b 100%); box-shadow: 0 0 120px 30px #ff5e8a55;
+        -webkit-mask: linear-gradient(#000 0 24%, transparent 24%), repeating-linear-gradient(180deg, #000 0 12px, transparent 12px 18px);
+        mask: linear-gradient(#000 0 24%, transparent 24%), repeating-linear-gradient(180deg, #000 0 12px, transparent 12px 18px);
+        animation: sunrise 2.6s cubic-bezier(.2,.8,.2,1) both; }
+      .intro-sea { position: absolute; inset: 68% 0 0 0; background: linear-gradient(180deg, #4a1450 0%, #24092f 35%, #12061f 100%); overflow: hidden; }
+      .intro-sea::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(180deg, #ffffff0d 0 1px, transparent 1px 9px); }
+      .intro-glint { position: absolute; left: 50%; top: 0; width: min(40vmin, 360px); height: 100%; transform: translateX(-50%); opacity: 0.85;
+        background: repeating-linear-gradient(180deg, #ffb46a 0 3px, transparent 3px 11px); background-size: 100% 22px;
+        -webkit-mask: radial-gradient(50% 90% at 50% 0%, #000 25%, transparent 75%); mask: radial-gradient(50% 90% at 50% 0%, #000 25%, transparent 75%);
+        animation: glint 2.4s linear infinite; }
+      .intro-palm { position: absolute; bottom: 30%; height: min(56vh, 520px); fill: #12061f; transform-origin: 30% 100%; animation: sway 6s ease-in-out infinite alternate; }
+      .intro-palm.left { left: max(-40px, 3vw); }
+      .intro-palm.right { right: max(-60px, 2vw); height: min(64vh, 600px); transform: scaleX(-1); animation-name: sway-r; animation-delay: -2s; }
+      .intro-palm.back { right: 18vw; height: min(34vh, 320px); opacity: 0.7; transform: scaleX(-1); animation-name: sway-r; animation-delay: -4s; }
+      .intro-center { position: absolute; left: 50%; top: 9vh; transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; width: min(92vw, 640px); text-align: center;
+        transition: transform 1s cubic-bezier(.6,0,.2,1), opacity 0.6s; }
+      .intro-logo { height: min(28vh, 250px); width: auto; filter: drop-shadow(0 10px 30px #ff4fa077) drop-shadow(0 0 2px #0008); animation: logo-in 1.3s cubic-bezier(.2,.8,.2,1) both; }
+      .intro-vi { font: 700 min(26vh, 200px)/0.9 "Leonida Title", "Barlow Condensed", Impact, sans-serif; font-synthesis: none; padding: 0 0.1em;
+        background: linear-gradient(180deg, #ffe680, #ff8a5c 50%, #ff3d8b); -webkit-background-clip: text; background-clip: text; color: transparent;
+        filter: drop-shadow(0 8px 24px #ff4fa077); animation: logo-in 1.3s cubic-bezier(.2,.8,.2,1) both; }
+      .intro-title { margin: 4px 0 0; font: 700 clamp(34px, 6vw, 64px)/0.95 "Leonida Title", "Barlow Condensed", Impact, sans-serif; font-synthesis: none; letter-spacing: 0.01em;
+        color: #fff1f8; text-shadow: 0 3px 0 #9a1d5a, 0 0 32px #ff4fa088; animation: rise 1s 0.35s cubic-bezier(.2,.8,.2,1) both; }
+      .intro-sub { margin: 0; font: 700 13px/1 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: 0.34em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px #3a0f3e, 0 0 14px #3a0f3ecc;
+        animation: rise 1s 0.5s cubic-bezier(.2,.8,.2,1) both; }
+      .intro-foot { position: absolute; left: 50%; bottom: max(7vh, 28px); transform: translateX(-50%); width: min(560px, 86vw); display: grid; gap: 10px;
+        animation: rise 0.9s 0.6s cubic-bezier(.2,.8,.2,1) both; transition: opacity 0.4s; }
+      .intro-tip { margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; justify-content: center; min-height: 2.8em; color: #e9d6f5; font-size: 14px; text-align: left; }
+      .intro-tip b { flex: none; padding: 3px 7px; border-radius: 5px; background: #ff4fa0; color: #1b1030; font: 700 11px/1 "Barlow Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+      .intro-tip span.in { animation: tip-in 0.5s ease both; }
+      .intro-load { display: flex; justify-content: space-between; font: 700 12.5px/1 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: #ffd0e6; }
+      #intro-pct { font-variant-numeric: tabular-nums; }
+      .intro-bar { height: 6px; border-radius: 99px; background: #ffffff1f; overflow: hidden; box-shadow: 0 0 0 1px #ffffff14; }
+      .intro-bar i { position: relative; display: block; height: 100%; border-radius: inherit; transform-origin: 0 50%; transform: scaleX(0.02); overflow: hidden;
+        background: linear-gradient(90deg, #ff4fa0, #ff7a59 55%, #ffb03d); animation: creep 8s cubic-bezier(.1,.6,.3,1) forwards; }
+      .intro-bar i.live { animation: none; }
+      .intro-bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #ffffff88, transparent); transform: translateX(-100%); animation: shine 1.6s ease-in-out infinite; }
+      .intro-error { position: absolute; left: 50%; bottom: 8vh; transform: translateX(-50%); width: min(560px, 88vw); margin: 0; padding: 14px 16px; border-radius: 12px; background: #1b1030ee; border: 1px solid #ff4fa0; color: #ffd0e6; text-align: center; }
+      .intro.failed .intro-foot { opacity: 0; }
+      .intro.done { opacity: 0; transform: scale(1.06); filter: blur(4px); pointer-events: none; }
+      .intro.done .intro-center { transform: translate(-50%, -24px) scale(1.06); }
+      @keyframes sunrise { from { transform: translate(-50%, 85%); } }
+      @keyframes logo-in { from { opacity: 0; transform: scale(1.16); filter: blur(14px); } }
+      @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+      @keyframes tip-in { from { opacity: 0; transform: translateY(6px); } }
+      @keyframes creep { to { transform: scaleX(0.12); } }
+      @keyframes shine { to { transform: translateX(100%); } }
+      @keyframes glint { to { background-position: 0 22px; } }
+      @keyframes twinkle { to { opacity: 0.35; } }
+      @keyframes sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.4deg); } }
+      @keyframes sway-r { from { transform: scaleX(-1) rotate(-1.2deg); } to { transform: scaleX(-1) rotate(1.4deg); } }
+      @media (max-width: 640px) { .intro-palm.back { display: none; } .intro-palm.left { left: -70px; } .intro-palm.right { right: -90px; } .intro-center { top: 14vh; } }
+      @media (prefers-reduced-motion: reduce) { .intro, .intro * { animation: none !important; transition: none !important; } }
+    </style>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff5e8a'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23231d3f'/%3E%3Ccircle cx='36' cy='28' r='4' fill='%23fff'/%3E%3C/svg%3E" />
   </head>
   <body>
+    <div id="loading" class="intro" role="status" aria-live="polite" aria-label="Loading the map">
+      <div class="intro-sky">
+        <div class="intro-stars"></div>
+        <div class="intro-sun"></div>
+      </div>
+      <div class="intro-sea"><div class="intro-glint"></div></div>
+      <svg class="intro-palm left" viewBox="0 0 200 400" aria-hidden="true"><use href="#palm"/></svg>
+      <svg class="intro-palm right" viewBox="0 0 200 400" aria-hidden="true"><use href="#palm"/></svg>
+      <svg class="intro-palm back" viewBox="0 0 200 400" aria-hidden="true"><use href="#palm"/></svg>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="palm" viewBox="0 0 200 400">
+          <path d="M96 400C98 300 104 220 120 140l8 2c-14 80-18 158-16 258Z"/>
+          <path d="M124 140Q70 100 8 132Q70 110 124 148Z"/>
+          <path d="M124 140Q66 72 26 42Q82 82 126 146Z"/>
+          <path d="M124 140Q132 62 112 8Q142 70 130 144Z"/>
+          <path d="M124 140Q178 70 200 58Q172 100 128 148Z"/>
+          <path d="M124 140Q190 118 198 172Q170 132 126 150Z"/>
+          <path d="M124 140Q62 140 38 194Q80 152 124 150Z"/>
+        </symbol>
+      </svg>
+      <div class="intro-center">
+        <img class="intro-logo" src="/brand/logo.png" alt="Grand Theft Auto VI" onerror="this.remove();document.getElementById('intro-vi').hidden=false" />
+        <div id="intro-vi" class="intro-vi" hidden>VI</div>
+        <h1 class="intro-title">Leonida Secrets</h1>
+        <p class="intro-sub">The secrets &amp; myths map</p>
+      </div>
+      <div class="intro-foot">
+        <p class="intro-tip"><b>Tip</b><span id="intro-tip"></span></p>
+        <div class="intro-load"><span id="intro-step">Loading</span><span id="intro-pct">0%</span></div>
+        <div class="intro-bar"><i id="intro-fill"></i></div>
+      </div>
+      <p class="intro-error" hidden></p>
+    </div>
     <div id="app">
-      <header class="topbar">
-        <div class="brand">
-          <span class="logo" aria-hidden="true"></span>
-          <span><b>Leonida Secrets</b><small>fan-made GTA VI map</small></span>
-        </div>
+      <aside id="panel" class="panel" aria-label="Map panel" data-covers-map>
+        <header class="p-head">
+          <a class="p-brand" href="./" aria-label="Leonida Secrets home">
+            <img id="logo" class="p-logo" alt="" width="84" height="64" hidden />
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="6.5" fill="#ffd36b"/><path d="M3 13.5h18M4.5 16.5h15M6.5 19.5h11" stroke="#3a1d5e" stroke-width="1.8" stroke-linecap="round"/><path d="M3 13.5h18" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".6"/></svg>
+            </span>
+            <span class="p-titles"><span class="p-title">Leonida Secrets</span><span class="p-sub">Secrets &amp; myths map</span></span>
+          </a>
+          <div class="p-tools">
+            <button id="open-guide" class="p-icon" type="button" aria-label="How to use the map" title="How to use the map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
+            <button id="open-credits" class="p-icon" type="button" aria-label="Credits and sources" title="Credits and sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></button>
+            <button id="panel-toggle" class="p-icon" type="button" aria-controls="panel" aria-expanded="true" aria-label="Hide the panel" title="Hide the panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
+          </div>
+        </header>
+        <nav class="p-tabs" role="tablist" aria-label="Panel">
+          <button type="button" role="tab" data-tab="map" id="tab-map" aria-controls="side-body"><span>Map</span><b id="count-map"></b></button>
+          <button type="button" role="tab" data-tab="secrets" id="tab-secrets" aria-controls="side-body"><span>Secrets</span><b id="count-secrets"></b></button>
+        </nav>
         <div class="search">
-          <input id="search" type="search" placeholder="Search places, secrets, collectibles  ( / )" autocomplete="off" aria-label="Search the map" />
+          <input id="search" type="search" placeholder="Search places, secrets, collectibles" autocomplete="off" aria-label="Search the map (press /)" />
+          <kbd class="search-key" aria-hidden="true">/</kbd>
           <div id="search-results" class="search-results" hidden></div>
         </div>
-        <div class="top-actions">
-          <button id="mode" class="icon-btn text" type="button">2D</button>
-          <button id="theme" class="icon-btn" type="button"></button>
-          <button id="open-credits" class="btn ghost small" type="button">Credits</button>
-        </div>
-      </header>
-
-      <aside class="side" aria-label="Map panel">
-        <button id="sheet-toggle" class="sheet-handle" type="button" aria-label="Show or hide the panel"><span></span></button>
-        <nav class="tabs" role="tablist">
-          <button type="button" role="tab" data-tab="secrets">Secrets</button>
-          <button type="button" role="tab" data-tab="layers">Layers</button>
-          <button type="button" role="tab" data-tab="progress">Progress</button>
-        </nav>
-        <div id="side-body" class="side-body"></div>
+        <div id="side-body" class="side-body" role="tabpanel"></div>
+        <footer class="p-foot">
+          <div class="p-links">
+          <a class="made-by" href="https://ruchiraedirisinghe.vercel.app" target="_blank" rel="noopener">
+            <img class="mb-photo" src="/img/author.webp" alt="" width="28" height="28" loading="lazy" decoding="async" />
+            <span class="mb-text">Made by <b>Ruchira Edirisinghe</b></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+          </a>
+          <a class="gh-link" href="https://github.com/ruchira-edirisinghe" target="_blank" rel="noopener" title="Ruchira Edirisinghe on GitHub">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+            <span>GitHub</span>
+          </a>
+          </div>
+          <p class="foot-legal">Map and data by <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">gtadb.org</a> &amp; <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Fan-made, not affiliated with Rockstar Games. <button type="button" class="foot-link" data-open-credits>All credits</button></p>
+        </footer>
       </aside>
+      <button id="panel-open" class="panel-open" type="button" aria-controls="panel" aria-label="Show the panel" data-covers-map hidden>
+        <img class="po-logo" alt="" width="42" height="32" hidden />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
 
       <main id="stage" class="stage">
         <div id="labels" class="labels" aria-hidden="true"></div>
         <div id="tip" class="tip" hidden></div>
-        <div class="map-ctl" role="group" aria-label="Map controls">
-          <button id="zoom-in" class="icon-btn" type="button" aria-label="Zoom in">+</button>
-          <button id="zoom-out" class="icon-btn" type="button" aria-label="Zoom out">−</button>
-          <button id="compass" class="icon-btn compass" type="button" aria-label="Face north"><span>N</span></button>
-          <button id="home" class="icon-btn" type="button" aria-label="Show all of Leonida">⌂</button>
+        <div class="map-ctl" role="group" aria-label="Map controls" data-covers-map>
+          <div class="map-pills" data-covers-map>
+            <div class="seg" role="group" aria-label="View">
+              <button id="mode-2d" type="button" aria-pressed="false" title="Flat, north-up map">2D</button>
+              <button id="mode-3d" type="button" aria-pressed="true" title="Tilted view with buildings">3D</button>
+            </div>
+            <div class="seg" role="group" aria-label="Time of day">
+              <button id="time-day" type="button" aria-pressed="true" title="Daytime map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M3 12h1m8-9v1m8 8h1m-9 8v1M5.6 5.6l.7.7m12.1-.7-.7.7m0 11.4.7.7m-12.1-.7-.7.7"/></svg><span>Day</span></button>
+              <button id="time-night" type="button" aria-pressed="false" title="Night map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/></svg><span>Night</span></button>
+            </div>
+          </div>
+          <div class="ctl-col">
+            <div class="ctl-stack">
+              <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+              <button id="home" type="button" aria-label="Show all of Leonida" title="Show all of Leonida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+            </div>
+            <button id="compass" class="compass" type="button" aria-label="Compass: click to face north, drag to turn the map" title="Click to face north, drag to turn the map">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <defs>
+                  <linearGradient id="cmp-sunset" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa0"/><stop offset=".6" stop-color="#ff7a59"/><stop offset="1" stop-color="#ffb03d"/></linearGradient>
+                </defs>
+                <circle class="face" cx="50" cy="50" r="46"/>
+                <circle class="bezel" cx="50" cy="50" r="44"/>
+                <path class="view" d="M50 1.5l5 7h-10z"/>
+                <g class="rose" id="compass-rose"></g>
+              </svg>
+            </button>
+            <div class="compass-read" id="compass-read" aria-live="off">N 0°<span class="tilt">3D</span></div>
+          </div>
         </div>
-        <p class="attrib">Map data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a> (fbritoferreira), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Not affiliated with Rockstar Games</p>
-        <div id="loading" class="loading" role="status">Building Leonida…</div>
+        <p class="attrib" data-covers-map><span>Map and data by <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">gtadb.org</a> &amp; <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</span> <span class="attrib-fan">Fan-made, not affiliated with Rockstar Games.</span> <button type="button" class="foot-link" data-open-credits>Credits</button></p>
       </main>
 
-      <section id="detail" class="detail" aria-labelledby="detail-title" hidden></section>
+      <section id="detail" class="detail" aria-labelledby="detail-title" data-covers-map hidden></section>
 
-      <dialog id="credits" class="credits" aria-label="Credits">
-        <form method="dialog" class="credits-head">
-          <h2>Credits & sources</h2>
-          <button class="icon-btn" aria-label="Close">✕</button>
-        </form>
-        <div class="credits-body"></div>
+      <dialog id="guide" class="modal guide" aria-labelledby="guide-title">
+        <header class="m-head">
+          <div class="m-titles">
+            <span class="m-kicker">Quick guide</span>
+            <h2 id="guide-title">How to use the map</h2>
+            <p class="m-lede">Four things to know, then you're off. Open this again any time with the <b>?</b> button at the top of the panel.</p>
+          </div>
+          <button type="button" class="m-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </header>
+        <nav class="m-nav" aria-label="Sections"></nav>
+        <div class="m-body" tabindex="-1"></div>
+        <footer class="m-foot"></footer>
+      </dialog>
+
+      <dialog id="credits" class="modal credits" aria-labelledby="credits-title">
+        <header class="m-head">
+          <div class="m-titles">
+            <span class="m-kicker">Leonida Secrets</span>
+            <h2 id="credits-title">Credits &amp; sources</h2>
+            <p class="m-lede">Built only on open data. Every pin, tile and fact is credited to the people who made it.</p>
+          </div>
+          <button type="button" class="m-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </header>
+        <nav class="m-nav" aria-label="Sections"></nav>
+        <div class="m-body" tabindex="-1"></div>
+        <footer class="m-foot"></footer>
       </dialog>
     </div>
     <script type="module" src="/src/main.ts"></script>

@@ -6,17 +6,23 @@
   "type": "module",
   "scripts": {
     "fetch-data": "node scripts/fetch-sources.mjs",
+    "fetch-tiles": "node scripts/fetch-tiles.mjs",
     "data": "node scripts/build-data.mjs",
+    "fonts": "node scripts/copy-fonts.mjs",
     "dev": "vite --port 5181 --strictPort --host 127.0.0.1",
     "build": "node scripts/build-data.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --port 5182 --strictPort --host 127.0.0.1",
     "test": "vitest run",
-    "check": "tsc --noEmit && vitest run"
+    "check": "tsc --noEmit && vitest run",
+    "fetch-icons": "node scripts/fetch-icons.mjs"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@tabler/icons": "^3.54.0",
     "@types/node": "^24.19.4",
     "@types/three": "^0.187.0",
     "typescript": "^7.0.2",

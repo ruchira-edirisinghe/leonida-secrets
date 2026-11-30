@@ -5,22 +5,31 @@ export interface Saved {
   found: string[];
   notes: Record<string, string>;
   kinds: string[] | null;
-  statuses: string[] | null;
+  secretView: string;
   hideFound: boolean;
+  /** Hide places without a name (on by default: about 3,400 unnamed buildings and shops clutter the map). */
+  hideUnnamed: boolean;
   mode: "3d" | "2d";
-  theme: "dusk" | "day";
+  time: "day" | "night";
   labels: boolean;
+  /** The left panel is folded away (desktop) or the sheet is down (phones). */
+  panelCollapsed: boolean;
+  /** The quick guide has been shown once (it opens by itself on the first visit). */
+  guideSeen: boolean;
 }
 
 const DEFAULTS: Saved = {
   found: [],
   notes: {},
   kinds: null,
-  statuses: null,
+  secretView: "all",
   hideFound: false,
+  hideUnnamed: true,
   mode: "3d",
-  theme: "dusk",
+  time: "day",
   labels: true,
+  panelCollapsed: false,
+  guideSeen: false,
 };
 
 export function load(): Saved {

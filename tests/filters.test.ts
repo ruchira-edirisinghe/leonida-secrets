@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countByKind, nearby, pinVisible, searchPins, unitsToMetres, type FilterState } from "../src/filters";
+import { countByKind, nearby, pinVisible, searchPins, secretGroup, secretMatches, unitsToMetres, youtubeQuery, type FilterState } from "../src/filters";
 import type { Pin } from "../src/types";
 
 const pin = (id: string, extra: Partial<Pin> = {}): Pin => ({
@@ -8,8 +8,9 @@ const pin = (id: string, extra: Partial<Pin> = {}): Pin => ({
 
 const state = (over: Partial<FilterState> = {}): FilterState => ({
   kinds: new Set(["card", "secret"]),
-  statuses: new Set(["verified", "multi", "single", "myth", "debunked"]),
+  secretView: "all",
   hideFound: false,
+  hideUnnamed: false,
   found: new Set(),
   ...over,
 });
@@ -19,8 +20,8 @@ describe("pinVisible", () => {
     expect(pinVisible(pin("a", { kind: "package" }), state())).toBe(false);
     expect(pinVisible(pin("a"), state())).toBe(true);
   });
-  it("filters secrets by status only", () => {
-    const s = state({ statuses: new Set(["multi"]) });
+  it("applies the secret view to secrets only", () => {
+    const s = state({ secretView: "confirmed" });
     expect(pinVisible(pin("x", { kind: "secret", status: "myth" }), s)).toBe(false);
     expect(pinVisible(pin("y", { kind: "secret", status: "multi" }), s)).toBe(true);
     expect(pinVisible(pin("z"), s)).toBe(true);
@@ -29,6 +30,33 @@ describe("pinVisible", () => {
     const found = new Set(["a"]);
     expect(pinVisible(pin("a"), state({ found }))).toBe(true);
     expect(pinVisible(pin("a"), state({ found, hideFound: true }))).toBe(false);
+  });
+
+  it("hides unnamed places when asked", () => {
+    const unnamed = { ...pin("u"), name: "Unnamed building (like Sorrento Tower)" };
+    expect(pinVisible(unnamed, state({}))).toBe(true);
+    expect(pinVisible(unnamed, state({ hideUnnamed: true }))).toBe(false);
+    expect(pinVisible(pin("a"), state({ hideUnnamed: true }))).toBe(true);
+  });
+});
+
+describe("secret views and groups", () => {
+  it("matches quick views", () => {
+    expect(secretMatches({ status: "single" }, false, "map")).toBe(false);
+    expect(secretMatches({ clips: [{ youtube: "abc" }] }, false, "video")).toBe(true);
+    expect(secretMatches({}, true, "video")).toBe(false);
+    expect(secretMatches({ status: "verified" }, true, "confirmed")).toBe(true);
+    expect(secretMatches({ status: "debunked" }, true, "myth")).toBe(true);
+    expect(secretMatches({ status: "single" }, true, "all")).toBe(true);
+  });
+  it("groups by status, then tags, then name", () => {
+    expect(secretGroup({ status: "myth", tags: ["creature"] })).toBe("Myths & theories");
+    expect(secretGroup({ tags: ["creature", "puzzle"] })).toBe("Mysteries & creatures");
+    expect(secretGroup({ tags: ["puzzle", "gta-history"] })).toBe("Easter eggs & references");
+    expect(secretGroup({ tags: ["reward"] })).toBe("Hidden places & loot");
+    expect(secretGroup({ name: "Easter Egg: Haunted Marbelle Hotel" })).toBe("Mysteries & creatures");
+    expect(secretGroup({ name: "Underwater Facility 3" })).toBe("Hidden places & loot");
+    expect(secretGroup({ name: "Easter Egg: Bugstar Van" })).toBe("Easter eggs & references");
   });
 });
 
@@ -66,5 +94,10 @@ describe("helpers", () => {
   });
   it("converts map units to metres", () => {
     expect(unitsToMetres(2.5)).toBe(80);
+  });
+  it("builds a YouTube search from the name and first area part", () => {
+    expect(youtubeQuery(pin("a", { name: "Vice Regal", area: "Washington Beach, Vice Beach" }))).toBe("GTA 6 Vice Regal Washington Beach");
+    expect(youtubeQuery(pin("b", { name: "Unnamed residential (like X)", type: "Residential", area: "Ocean Beach, Vice Beach" }))).toBe("GTA 6 Residential Ocean Beach");
+    expect(youtubeQuery(pin("c", { kind: "secret", title: "Skunk Ape", area: "" }))).toBe("GTA 6 Skunk Ape");
   });
 });

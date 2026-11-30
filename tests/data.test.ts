@@ -50,16 +50,50 @@ describe("built data", () => {
     expect(pins.pins.every((p) => p.x >= 0 && p.x <= 1024 && p.y >= 0 && p.y <= 1024)).toBe(true);
   });
 
-  it("has the world geometry the 3D scene needs", () => {
-    expect(world.land.length).toBeGreaterThan(100);
-    expect(world.buildings.length).toBeGreaterThan(1000);
-    expect(Object.keys(world.roads)).toEqual(expect.arrayContaining(["highway", "main"]));
+  it("has buildings traced from the map tiles, inside the map, with a height", () => {
+    expect(world.buildings.length).toBeGreaterThan(2000);
+    for (const b of world.buildings) {
+      expect(b.h).toBeGreaterThan(0);
+      expect(b.rings[0].length).toBeGreaterThanOrEqual(3);
+      expect(b.rings[0].every(([x, y]) => x >= 0 && x <= 1024 && y >= 0 && y <= 1024)).toBe(true);
+    }
   });
 
-  it("names the licence and pinned commit for each dataset", () => {
-    for (const d of credits.datasets) {
+  it("names the licence and pinned commit for each dataset and the map tiles", () => {
+    for (const d of [...credits.datasets, credits.tiles]) {
       expect(d.licence).toBe("CC BY 4.0");
       expect(d.commit).toMatch(/^[0-9a-f]{40}$/);
     }
+  });
+
+  it("imports GTA VI Landmarks at their converted in-game position", () => {
+    const gt = pins.pins.filter((p) => p.src === "gtadb");
+    expect(gt.length).toBeGreaterThan(4500);
+    // L1 (Vice Regal) sits at in-game (1409.40, 2803.21) -> map units (556.04, 424.40).
+    const l1 = pins.pins.find((p) => p.id === "L1")!;
+    expect(l1).toMatchObject({ name: "Vice Regal", area: "Washington Beach, Vice Beach", kind: "hotel", x: 556.04, y: 424.4 });
+    expect(gt.every((p) => p.page?.startsWith("https://map.gtadb.org/#VI,"))).toBe(true);
+  });
+
+  it("never fetches from gtadb.org: landmark photos are links, not files", () => {
+    expect(pins.pins.every((p) => !p.shot?.includes("gtadb"))).toBe(true);
+  });
+
+  it("names the map's areas from regions down to places", () => {
+    const byKind = (k: string) => world.labels.filter((l) => l.kind === k).map((l) => l.name);
+    expect(byKind("region")).toEqual(expect.arrayContaining(["Vice City", "Leonida Keys", "Grassrivers"]));
+    expect(byKind("town")).toEqual(expect.arrayContaining(["Key Lento", "Port Gellhorn", "Vice Beach", "Hamlet", "Capri"]));
+    expect(byKind("district")).toEqual(expect.arrayContaining(["Little Cuba", "Downtown", "Ocean Beach"]));
+    expect(byKind("landmark").length).toBeGreaterThan(40);
+    expect(byKind("place").length).toBeGreaterThan(1000);
+    // Area names appear once, and every label is on the map.
+    const areas = world.labels.filter((l) => !["landmark", "place"].includes(l.kind)).map((l) => l.name);
+    expect(new Set(areas).size).toBe(areas.length);
+    for (const l of world.labels) expect(l.x >= 0 && l.x <= 1024 && l.y >= 0 && l.y <= 1024).toBe(true);
+  });
+
+  it("puts Key Lento on the Keys, south of Hamlet", () => {
+    const at = (n: string) => world.labels.find((l) => l.name === n)!;
+    expect(at("Key Lento").y).toBeGreaterThan(at("Hamlet").y + 50);
   });
 });
