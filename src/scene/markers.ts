@@ -6,75 +6,98 @@ import { ICON_PATHS } from "./icon-paths";
 export const MARKER_COLS = 8;
 const CELL = 128;
 
-/** Dark outline shared by every marker so they read on both the day and the dusk map. */
-const OUTLINE = "#1a0f2e";
+/** Dark outline around every icon so it reads on land, sea and city alike. */
+const OUTLINE = "#14091f";
 
-function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  g.beginPath();
-  g.moveTo(x + r, y);
-  g.arcTo(x + w, y, x + w, y + h, r);
-  g.arcTo(x + w, y + h, x, y + h, r);
-  g.arcTo(x, y + h, x, y, r);
-  g.arcTo(x, y, x + w, y, r);
-  g.closePath();
+/** Icons copied locally from gta6map.city (`npm run fetch-icons`), if present: per category, a 24 × 24 SVG path. */
+export interface IconSet {
+  kinds: Record<string, { icon: string; colour: string; path: string }>;
+}
+let iconSet: IconSet | null = null;
+/** Call before building the atlas. Categories in the set get its icon and colour; the rest keep their own. */
+export function useIconSet(set: IconSet | null) {
+  iconSet = set;
+}
+
+/** A filled blip: the icon shape in the category colour, a dark outline and soft shadow, a light sheen on the top left. */
+function drawBlip(g: CanvasRenderingContext2D, path: string, colour: string, secret: boolean, cx: number, top: number) {
+  const box = secret ? 36 : 30; // design size of the sprite in CSS pixels
+  const px = CELL / box; // canvas pixels per CSS pixel
+  const icon = (secret ? 23 : 22) * px;
+  const s = icon / 24;
+  const shape = new Path2D(path);
+  g.save();
+  g.translate(cx - icon / 2, top + (CELL - icon) / 2);
+  g.scale(s, s);
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  const line = (w: number) => (w * px) / s;
+  if (secret) {
+    g.save();
+    g.shadowColor = "rgba(255, 79, 168, 0.95)";
+    g.shadowBlur = 6 * px;
+    g.strokeStyle = "#ff4fa8";
+    g.lineWidth = line(6.6);
+    g.stroke(shape);
+    g.shadowBlur = 0;
+    g.strokeStyle = "rgba(255, 214, 236, 0.9)";
+    g.lineWidth = line(5);
+    g.stroke(shape);
+    g.restore();
+  }
+  g.save();
+  g.shadowColor = "rgba(5, 8, 20, 0.55)";
+  g.shadowBlur = 2.6 * px;
+  g.shadowOffsetY = 1.3 * px;
+  g.strokeStyle = "#0b0d18";
+  g.lineWidth = line(3.8);
+  g.stroke(shape);
+  g.restore();
+  g.strokeStyle = "#0b0d18";
+  g.lineWidth = line(3.8);
+  g.stroke(shape);
+  g.fillStyle = colour;
+  g.fill(shape, "evenodd");
+  g.save();
+  g.clip(shape, "evenodd");
+  g.fillStyle = "rgba(255, 255, 255, 0.3)";
+  g.beginPath(); g.moveTo(-2, -2); g.lineTo(27, -2); g.lineTo(-2, 13); g.closePath(); g.fill();
+  g.fillStyle = "rgba(10, 12, 24, 0.16)";
+  g.beginPath(); g.moveTo(27, 9); g.lineTo(27, 27); g.lineTo(7, 27); g.closePath(); g.fill();
+  g.restore();
+  g.restore();
 }
 
 /**
- * Draws one marker: a rounded badge in the category colour with a white line icon, and a short tip under it that
- * points at the spot. Secrets get a diamond badge with a glow so they stand out from ordinary places.
+ * Draws one marker the way game maps draw blips: the category's icon on its own, in the category colour, with a thick
+ * dark outline and no box around it. It's centred on the spot. Secrets also glow in their colour.
  */
 function drawMarker(g: CanvasRenderingContext2D, k: Kind, cx: number, top: number) {
   const secret = k.key === "secret";
-  const size = CELL * 0.66;
-  const x = cx - size / 2;
-  const y = top + CELL * 0.06;
+  const blip = iconSet?.kinds[k.key];
+  if (blip) return drawBlip(g, blip.path, blip.colour, secret, cx, top);
+  const paths = (ICON_PATHS[k.key] ?? ICON_PATHS.other).map((d) => new Path2D(d));
+  const scale = (CELL * 0.78) / 24;
   g.save();
-  g.lineJoin = "round";
-
-  // Tip
-  g.beginPath();
-  g.moveTo(cx - CELL * 0.11, y + size - 4);
-  g.lineTo(cx, top + CELL * 0.97);
-  g.lineTo(cx + CELL * 0.11, y + size - 4);
-  g.closePath();
-  g.fillStyle = OUTLINE;
-  g.fill();
-
-  // Badge
-  if (secret) {
-    g.shadowColor = k.colour;
-    g.shadowBlur = 16;
-    g.beginPath();
-    const r = size * 0.56;
-    const my = y + size / 2;
-    g.moveTo(cx, my - r); g.lineTo(cx + r, my); g.lineTo(cx, my + r); g.lineTo(cx - r, my); g.closePath();
-  } else {
-    roundRect(g, x, y, size, size, size * 0.24);
-  }
-  g.fillStyle = k.colour;
-  g.fill();
-  g.shadowBlur = 0;
-  g.lineWidth = 6;
-  g.strokeStyle = OUTLINE;
-  g.stroke();
-  // A light inner rim gives the badge a little depth.
-  g.lineWidth = 2;
-  g.strokeStyle = "#ffffff55";
-  g.stroke();
-
-  // Icon
-  const paths = ICON_PATHS[k.key] ?? ICON_PATHS.other;
-  const scale = (secret ? size * 0.5 : size * 0.62) / 24;
-  g.translate(cx - 12 * scale, y + size / 2 - 12 * scale);
+  g.translate(cx - 12 * scale, top + CELL / 2 - 12 * scale);
   g.scale(scale, scale);
   g.lineCap = "round";
-  g.lineWidth = 2.3;
-  g.strokeStyle = OUTLINE + "66";
-  g.translate(0, 0.6);
-  for (const d of paths) g.stroke(new Path2D(d));
-  g.translate(0, -0.6);
-  g.strokeStyle = "#ffffff";
-  for (const d of paths) g.stroke(new Path2D(d));
+  g.lineJoin = "round";
+  if (secret) {
+    g.shadowColor = k.colour;
+    g.shadowBlur = 22;
+  }
+  g.lineWidth = 5.4;
+  g.strokeStyle = OUTLINE;
+  for (const p of paths) g.stroke(p);
+  g.shadowBlur = 0;
+  g.lineWidth = 2.7;
+  g.strokeStyle = k.colour;
+  for (const p of paths) g.stroke(p);
+  // A thin light core keeps dark category colours readable against the outline.
+  g.lineWidth = 0.8;
+  g.strokeStyle = "#ffffff59";
+  for (const p of paths) g.stroke(p);
   g.restore();
 }
 

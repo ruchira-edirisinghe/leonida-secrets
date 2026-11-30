@@ -13,7 +13,8 @@
     "build": "node scripts/build-data.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --port 5182 --strictPort --host 127.0.0.1",
     "test": "vitest run",
-    "check": "tsc --noEmit && vitest run"
+    "check": "tsc --noEmit && vitest run",
+    "fetch-icons": "node scripts/fetch-icons.mjs"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.0",

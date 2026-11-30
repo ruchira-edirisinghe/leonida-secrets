@@ -21,11 +21,11 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Videos for every location | Rare | ✅ YouTube link on every pin, embedded clips on secrets |
 | Share a pin | Most maps | ✅ `#pin=<id>` links |
 | 3D map | None found | ✅ Real map tiles as the ground (street-level detail), 3D buildings traced from them, tilt and rotate |
-| Pins on the exact spot in 3D | — | ✅ Marker tips are anchored to the ground at every tilt |
-| 2D map | All | ✅ Top-down mode |
+| Pins on the exact spot in 3D | — | ✅ Blips are centred on the ground spot at every tilt |
+| 2D map | All | ✅ Flat, north-up map without buildings |
 | Place names on the map | All | ✅ 2,288 names from regions down to shops, from in-game addresses; shown by zoom, never overlapping |
-| Day / night look | Open GTA 6 Map | ✅ Dusk and day themes in a Vice City sunset style |
-| Category marker icons | All | ✅ Original badge markers with line icons (Tabler, MIT), one per category |
+| Day / night map | gta6map.city | ✅ Day/Night switch; night grades the map tiles and buildings, with a short fade |
+| Category marker icons | All | ✅ Outlined blips, one per category; uses a local copy of gta6map.city's icons when `npm run fetch-icons` has been run, else line icons (Tabler, MIT) |
 | Rich pin card | gta6map.city | ✅ Click-to-play clip, tags, sections, keyboard shortcuts (F found, M map, C copy) |
 | Compass | Most 3D maps | ✅ Turning rose with bearing and tilt readout; click for north, drag to turn |
 | Floating side panel | gta6map.city | ✅ Map and Secrets tabs, progress rows, quick views, secrets grouped by theme, folds away |

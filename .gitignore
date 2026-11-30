@@ -12,3 +12,5 @@ public/tiles/
 # Title font and logo copied locally by `npm run fonts` (not open-licensed, never committed)
 public/fonts/
 public/brand/
+# Map icons copied from gta6map.city by `npm run fetch-icons` (not open-licensed, never committed)
+public/icons/

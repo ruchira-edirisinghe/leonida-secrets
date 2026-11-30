@@ -13,7 +13,7 @@ A fan-made **3D map of GTA VI**: every location, collectible and activity in Leo
 
 | | |
 | --- | --- |
-| **Explore in 3D or 2D** | Tilt, rotate and zoom over Leonida, or switch to a flat top-down map. Dusk and day themes. |
+| **Explore in 3D or 2D** | Tilt, rotate and zoom over Leonida, or switch to a flat, north-up 2D map. Day and night modes. |
 | **Find secrets** | Secrets grouped by theme, quick views (on the map, with video, confirmed, myths), the ones with no published location yet, and a jump to any of them. |
 | **Search everything** | Places, secrets and collectibles, ranked. Press <kbd>/</kbd> to search. |
 | **Read the map** | Regions, counties, towns, districts, landmarks and places are named on the map, more as you zoom in. |
@@ -67,6 +67,7 @@ npm run fetch-tiles  # sparse git checkout of the gtadb map tiles into public/ti
 npm run data         # build public/data/*.json
 npm run fonts        # optional: copy Pricedown from this PC into public/fonts/ (never committed);
                      # LOGO="path/to/logo.png" npm run fonts also puts a logo in public/brand/
+npm run fetch-icons  # optional: copy gta6map.city's map icons into public/icons/ (never committed)
 npm run dev          # http://127.0.0.1:5181
 npm run check        # type-check + tests
 npm run build        # data + type-check + production build in dist/

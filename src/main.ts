@@ -4,6 +4,7 @@ import "@fontsource/barlow/600.css";
 import "@fontsource/barlow-condensed/600.css";
 import "@fontsource/barlow-condensed/700.css";
 import "./styles.css";
+import { useIconSet, type IconSet } from "./scene/markers";
 import { buildPins } from "./scene/pins";
 import { MapView } from "./scene/view";
 import { buildWorld } from "./scene/world";
@@ -31,6 +32,10 @@ async function start() {
         throw new Error("Map tiles are missing (run `npm run fetch-tiles`).");
       }),
     ]);
+    // Optional icons copied locally (`npm run fetch-icons`); without them the map draws its own.
+    const icons = await getJson<IconSet>("icons/gta6map.json").catch(() => null);
+    useIconSet(icons);
+    if (icons) for (const k of pins.kinds) if (icons.kinds[k.key]) k.colour = icons.kinds[k.key].colour;
     const saved = load();
     const layer = buildPins(pins.pins, pins.kinds);
     const app = new App(document.getElementById("app")!, pins, credits, layer, saved);
