@@ -122,6 +122,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .p-tabs [data-tab="secrets"][aria-selected="true"] { background: var(--sunset); color: #fff; border-color: transparent; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 35%, transparent); }
 .p-tabs [data-tab="secrets"][aria-selected="true"] span { text-shadow: 0 2px 0 #9a1d5a66; }
 /* Second row: Routes and Enterable, smaller than Map and Secrets. */
+.p-views { margin-top: 10px; }
 .p-views button { height: 40px; justify-content: flex-start; gap: 8px; }
 .p-views button > svg { width: 17px; height: 17px; flex: none; }
 .p-views button span { font: 700 14px/1 var(--cond); letter-spacing: 0.12em; text-transform: uppercase; }
