@@ -234,10 +234,12 @@ export class MapView {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const p of places) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
     const W = this.host.clientWidth, H = this.host.clientHeight;
-    // Width covered by panels on the left of the map.
+    // Width covered by a side panel on the left of the map (tall boxes only: not the small credit line, not a bottom sheet).
     const boxes = this.coveredBoxes();
     let cover = 0;
-    for (let i = 0; i < boxes.length; i += 4) if (boxes[i] < 40 && boxes[i + 2] < W * 0.6) cover = Math.max(cover, boxes[i + 2]);
+    for (let i = 0; i < boxes.length; i += 4) {
+      if (boxes[i] < 40 && boxes[i + 2] < W * 0.6 && boxes[i + 3] - boxes[i + 1] > H * 0.5) cover = Math.max(cover, boxes[i + 2]);
+    }
     const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
     const spanX = x1 - x0 + 24, spanY = y1 - y0 + 24;
     const c = this.controls;
