@@ -1,5 +1,5 @@
 import { DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
-import { countByKind, nearby, pinVisible, searchPins, unitsToMetres, type FilterState } from "../filters";
+import { countByKind, nearby, pinVisible, searchPins, unitsToMetres, youtubeQuery, type FilterState } from "../filters";
 import type { PinLayer } from "../scene/pins";
 import { STATE } from "../scene/pins";
 import type { MapView } from "../scene/view";
@@ -382,6 +382,12 @@ export class App {
 
     if (p?.shot) parts.push(el("p", {}, link(p.shot, "View screenshot on Open GTA 6 Map ↗", "ext")));
     if (p?.page && p.photos) parts.push(el("p", {}, link(p.page, "See in-game and real-life photos on GTA VI Landmarks ↗", "ext")));
+
+    // Videos for every pin: a YouTube search, since no open dataset lists clips per location.
+    if (p) {
+      const yt = `https://www.youtube.com/results?search_query=${encodeURIComponent(youtubeQuery(p))}`;
+      parts.push(el("p", { class: "d-yt" }, link(yt, isSecret && clips.length ? "More videos on YouTube ↗" : "Find videos of this place on YouTube ↗", "ext yt")));
+    }
 
     // Related & nearby
     const related = (info.related ?? []).map((id) => this.pinById.get(id)).filter((x): x is Pin => !!x);
