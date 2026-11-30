@@ -1144,7 +1144,7 @@ export class App {
           sw("three.js", "MIT · renders the map", "https://threejs.org"),
           sw("Tabler Icons", "MIT · interface icons", "https://tabler.io/icons"),
           sw("Barlow", "SIL OFL · text", "https://fonts.google.com/specimen/Barlow"),
-          sw("Pricedown", "Typodermic · titles, if installed on your device", "https://typodermicfonts.com/pricedown/"),
+          sw("Pricedown", "Typodermic · titles", "https://typodermicfonts.com/pricedown/"),
         ),
         hasIconSet() && el("p", { class: "hint" }, "Map icons on this copy are a local copy of ", link("https://gta6map.city", "gta6map.city"), "'s, which follow the in-game blips. They aren't published with the site."),
       ),
