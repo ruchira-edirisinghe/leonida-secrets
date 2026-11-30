@@ -19,10 +19,6 @@ export const DATASETS = [
       "locations.json",
       "places.json",
       "categories.json",
-      "land.json",
-      "surface.json",
-      "roads.json",
-      "rails.json",
       "labels.json",
       "districts.json",
     ],
@@ -56,3 +52,18 @@ export const DATASETS = [
 
 export const rawUrl = (d, file) =>
   `https://raw.githubusercontent.com/${d.repo.replace("https://github.com/", "")}/${d.commit}/${d.path}/${file}`;
+
+// Map tiles drawn on the 3D ground. Same repository as the landmarks, fetched with git by scripts/fetch-tiles.mjs.
+export const TILES = {
+  name: "GTA VI Map Tiles",
+  author: "gtadb.org and all contributors",
+  repo: "https://github.com/rolux/gtadb.org",
+  site: "https://map.gtadb.org",
+  licence: "CC BY 4.0",
+  licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+  credit: "GTA VI Map Tiles (CC BY 4.0) — https://map.gtadb.org",
+  commit: "b1dcf103283475a78c4eabff15eb7718c4d3e0bc",
+  set: "day",
+  maxZ: 6,
+  changes: "Drawn as the ground of a 3D scene and tinted per theme; building footprints traced from zoom 5.",
+};

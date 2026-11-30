@@ -69,11 +69,7 @@ export type Ring = [number, number][];
 export type Polygon = Ring[];
 
 export interface WorldData {
-  land: Polygon[];
-  surface: Record<string, Polygon[]>;
   buildings: { rings: Polygon; h: number }[];
-  roads: Record<string, Ring[]>;
-  rails: Ring[];
   labels: { name: string; x: number; y: number }[];
   districts: { name: string; x: number; y: number }[];
 }
@@ -105,6 +101,7 @@ export interface Reference {
 export interface Credits {
   dataPinnedAt: string;
   datasets: Dataset[];
+  tiles: Omit<Dataset, "pins"> & { buildings: number };
   references: Reference[];
   sites: { name: string; url: string; licence: string; imported: boolean; note: string }[];
 }
