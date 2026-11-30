@@ -43,6 +43,9 @@ export const hostOf = (u: string) => {
 const ICON_SVG: Record<string, string> = {
   play: '<path d="M7 4v16l13 -8z" fill="currentColor" stroke="none"/>',
   x: '<path d="M18 6l-12 12M6 6l12 12"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
 };
 
 /** A small inline UI icon (fixed markup from the table above, never data). */

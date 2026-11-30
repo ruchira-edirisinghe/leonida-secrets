@@ -14,9 +14,9 @@ A fan-made **3D map of GTA VI**: every location, collectible and activity in Leo
 | | |
 | --- | --- |
 | **Explore in 3D or 2D** | Tilt, rotate and zoom over Leonida, or switch to a flat top-down map. Dusk and day themes. |
-| **Find secrets** | Filter by status, see which ones still have no published location, and jump to any of them. |
+| **Find secrets** | Secrets grouped by theme, quick views (on the map, with video, confirmed, myths), the ones with no published location yet, and a jump to any of them. |
 | **Search everything** | Places, secrets and collectibles, ranked. Press <kbd>/</kbd> to search. |
-| **Toggle layers** | 50 categories in 5 groups, with counts. |
+| **Toggle layers** | 50 categories in 5 groups, with counts. Open any layer to list its pins. |
 | **Track progress** | Mark pins as found, hide found ones, see progress per category, and save or load a progress file. |
 | **Pin details** | How to find it, video proof, connected and nearby pins (with distance), real-life inspiration, your own notes, a share link, and every source. |
 
@@ -64,7 +64,8 @@ npm install
 npm run fetch-data   # download the pinned open datasets into data-sources/
 npm run fetch-tiles  # sparse git checkout of the gtadb map tiles into public/tiles/ (about 160 MB)
 npm run data         # build public/data/*.json
-npm run fonts        # optional: copy the title font from this PC into public/fonts/ (never committed)
+npm run fonts        # optional: copy Pricedown from this PC into public/fonts/ (never committed);
+                     # LOGO="path/to/logo.png" npm run fonts also puts a logo in public/brand/
 npm run dev          # http://127.0.0.1:5181
 npm run check        # type-check + tests
 npm run build        # data + type-check + production build in dist/

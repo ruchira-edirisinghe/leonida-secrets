@@ -1,5 +1,5 @@
 import { DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
-import { countByKind, nearby, pinVisible, searchPins, unitsToMetres, youtubeQuery, type FilterState } from "../filters";
+import { countByKind, nearby, pinVisible, searchPins, secretGroup, secretMatches, SECRET_GROUPS, SECRET_VIEWS, unitsToMetres, youtubeQuery, type FilterState, type SecretView } from "../filters";
 import type { PinLayer } from "../scene/pins";
 import { markerDataUrl } from "../scene/markers";
 import { STATE } from "../scene/pins";
@@ -9,7 +9,11 @@ import { STATUS_LABEL, type Credits, type Kind, type Pin, type PinData, type Sec
 import { el, hostOf, icon, link, safeUrl } from "./dom";
 
 const STATUS_ORDER: Status[] = ["verified", "multi", "single", "myth", "debunked"];
-type Tab = "secrets" | "layers" | "progress";
+const VIEW_LABEL: Record<SecretView, string> = { all: "All", map: "On the map", video: "With video", confirmed: "Confirmed", myth: "Myths" };
+/** How many pins an expanded layer lists before "Show more". */
+const LIST_STEP = 100;
+type Tab = "map" | "secrets";
+type SecretEntry = { info: SecretInfo & { id: string; name?: string }; pin: Pin | null };
 
 export class App {
   private filter: FilterState;
@@ -20,6 +24,11 @@ export class App {
   private refById: Map<string, Credits["references"][number]>;
   private markerUrls = new Map<string, string>();
   private view!: MapView;
+  /** Layers whose pin list is open, and groups folded shut, in the panel. */
+  private openKinds = new Set<string>();
+  private closedGroups = new Set<string>();
+  private hasLogo = false;
+  private phone = window.matchMedia("(max-width: 820px)");
 
   constructor(
     private root: HTMLElement,
@@ -33,7 +42,7 @@ export class App {
     this.refById = new Map(credits.references.map((r) => [r.id, r]));
     this.filter = {
       kinds: new Set(saved.kinds ?? DEFAULT_KINDS),
-      statuses: new Set((saved.statuses as Status[] | null) ?? STATUS_ORDER),
+      secretView: (SECRET_VIEWS as readonly string[]).includes(saved.secretView) ? (saved.secretView as SecretView) : "all",
       hideFound: saved.hideFound,
       found: new Set(saved.found),
     };
@@ -53,7 +62,7 @@ export class App {
   private persist() {
     this.saved.found = [...this.filter.found];
     this.saved.kinds = [...this.filter.kinds];
-    this.saved.statuses = [...this.filter.statuses];
+    this.saved.secretView = this.filter.secretView;
     this.saved.hideFound = this.filter.hideFound;
     save(this.saved);
   }
@@ -68,7 +77,7 @@ export class App {
     });
   }
 
-  // ---------- chrome: top bar, search, map controls ----------
+  // ---------- chrome: panel header, search, map controls ----------
   private q<T extends HTMLElement>(sel: string) {
     return this.root.querySelector(sel) as T;
   }
@@ -98,7 +107,7 @@ export class App {
       results.hidden = !search.value.trim();
     };
     search.addEventListener("input", showResults);
-    search.addEventListener("focus", showResults);
+    search.addEventListener("focus", () => { if (this.phone.matches) this.setPanel(false, false); showResults(); });
     search.addEventListener("keydown", (e) => {
       if (e.key === "Enter") (results.querySelector(".result") as HTMLElement | null)?.click();
       if (e.key === "Escape") { search.value = ""; results.hidden = true; search.blur(); }
@@ -109,7 +118,7 @@ export class App {
     document.addEventListener("keydown", (e) => {
       const typing = (e.target as HTMLElement).closest("input, textarea");
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "/") { e.preventDefault(); search.focus(); }
+      if (e.key === "/") { e.preventDefault(); this.setPanel(false); search.focus(); }
       if (e.key === "Escape") this.select(null);
       // Shortcuts shown on the detail card's buttons.
       const k = e.key.toLowerCase();
@@ -150,10 +159,65 @@ export class App {
     this.bindCompass();
 
     this.q("#open-credits").addEventListener("click", () => this.openCredits());
-    this.q("#sheet-toggle").addEventListener("click", () => this.root.classList.toggle("sheet-open"));
     this.root.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) =>
-      b.addEventListener("click", () => { this.tab = b.dataset.tab as Tab; this.renderSide(); }),
+      b.addEventListener("click", () => {
+        this.tab = b.dataset.tab as Tab;
+        this.renderSide();
+        this.q<HTMLElement>("#side-body").scrollTop = 0;
+        if (this.phone.matches) this.setPanel(false, false);
+      }),
     );
+    this.q("#count-map").textContent = this.data.pins.length.toLocaleString();
+    this.q("#count-secrets").textContent = (this.data.pins.filter((p) => p.kind === "secret").length + this.data.unplaced.length).toLocaleString();
+    this.bindPanel();
+    this.bindLogo();
+    // The map's attribution line also sits under the panel, where the map controls can't cover it.
+    this.q(".p-foot").replaceChildren(...[...this.q(".attrib").childNodes].map((n) => n.cloneNode(true)));
+  }
+
+  /** Fold the panel away (wide screens) or lower the sheet to its header (phones). */
+  private setPanel(collapsed: boolean, remember = true) {
+    const phone = this.phone.matches;
+    this.root.classList.toggle("panel-collapsed", collapsed);
+    const t = this.q<HTMLButtonElement>("#panel-toggle");
+    const label = phone ? (collapsed ? "Open the panel" : "Lower the panel") : "Hide the panel";
+    t.setAttribute("aria-expanded", String(!collapsed));
+    t.setAttribute("aria-label", label);
+    t.title = label;
+    this.q<HTMLButtonElement>("#panel-open").hidden = !collapsed || phone;
+    if (remember && !phone && this.saved.panelCollapsed !== collapsed) { this.saved.panelCollapsed = collapsed; save(this.saved); }
+  }
+
+  private bindPanel() {
+    const collapsed = () => this.root.classList.contains("panel-collapsed");
+    this.q("#panel-toggle").addEventListener("click", () => {
+      this.setPanel(!collapsed());
+      if (!collapsed() && !this.phone.matches) this.q<HTMLElement>("#panel-toggle").focus();
+    });
+    this.q("#panel-open").addEventListener("click", () => { this.setPanel(false); this.q<HTMLElement>("#panel-toggle").focus(); });
+    // Phones: tapping the sheet's header raises or lowers it.
+    this.q(".p-head").addEventListener("click", (e) => {
+      if (this.phone.matches && !(e.target as HTMLElement).closest("a, button")) this.setPanel(!collapsed(), false);
+    });
+    const fit = () => this.setPanel(this.phone.matches || this.saved.panelCollapsed, false);
+    this.phone.addEventListener("change", fit);
+    fit();
+  }
+
+  /** The game logo is optional and never committed (`LOGO=... npm run fonts`); without it the sunset mark stays. */
+  private bindLogo() {
+    const src = `${import.meta.env.BASE_URL}brand/logo.png`;
+    const img = this.q<HTMLImageElement>("#logo");
+    const mini = this.q<HTMLImageElement>(".po-logo");
+    img.addEventListener("load", () => {
+      this.hasLogo = true;
+      img.hidden = false;
+      img.closest(".p-brand")?.classList.add("has-logo");
+      img.alt = "Grand Theft Auto VI";
+      mini.src = src;
+      mini.hidden = false;
+    }, { once: true });
+    img.src = src;
   }
 
   /**
@@ -234,119 +298,148 @@ export class App {
     tip.hidden = false;
   }
 
-  // ---------- sidebar ----------
+  // ---------- panel body ----------
   private renderSide() {
     this.root.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === this.tab)));
     const body = this.q<HTMLElement>("#side-body");
-    body.replaceChildren(this.tab === "secrets" ? this.secretsTab() : this.tab === "layers" ? this.layersTab() : this.progressTab());
+    body.setAttribute("aria-labelledby", `tab-${this.tab}`);
+    body.replaceChildren(this.tab === "map" ? this.mapTab() : this.secretsTab());
   }
 
-  private secretsTab(): HTMLElement {
-    const secrets = this.data.pins.filter((p) => p.kind === "secret");
-    const all = [...secrets, ...this.data.unplaced];
-    const count = (s: Status) => all.filter((x) => (x.status ?? "single") === s).length;
+  private refresh() {
+    this.persist();
+    this.applyStates();
+    this.renderSide();
+  }
 
-    const chips = el("div", { class: "chips", role: "group", "aria-label": "Filter by status" },
-      ...STATUS_ORDER.map((s) =>
-        el("button", {
-          type: "button", class: `chip st-${s}`, "aria-pressed": String(this.filter.statuses.has(s)),
-          onclick: () => {
-            this.filter.statuses.has(s) ? this.filter.statuses.delete(s) : this.filter.statuses.add(s);
-            this.persist(); this.applyStates(); this.renderSide();
-          },
-        }, STATUS_LABEL[s], el("span", { class: "n" }, count(s))),
-      ),
-    );
-
-    const onMapOff = !this.filter.kinds.has("secret");
-    const sorted = secrets
-      .filter((p) => this.filter.statuses.has(p.status ?? "single"))
-      .sort((a, b) => STATUS_ORDER.indexOf(a.status ?? "single") - STATUS_ORDER.indexOf(b.status ?? "single") || (a.title ?? a.name).localeCompare(b.title ?? b.name));
-    const unplaced = this.data.unplaced.filter((u) => this.filter.statuses.has(u.status ?? "single"));
-
-    return el("div", { class: "tab" },
-      el("p", { class: "lede" }, `${all.length} secrets, easter eggs and myths. Each one says how sure we are and where the information came from.`),
-      chips,
-      onMapOff && el("button", { type: "button", class: "notice", onclick: () => { this.filter.kinds.add("secret"); this.persist(); this.applyStates(); this.renderSide(); } }, "Secrets are hidden on the map. Show them"),
-      el("h3", { class: "sub" }, `On the map · ${sorted.length}`),
-      el("ul", { class: "list" }, ...sorted.map((p) => this.secretRow(p))),
-      el("h3", { class: "sub" }, `No location yet · ${unplaced.length}`),
-      el("p", { class: "hint" }, "Reported, but nobody has published where. Found one? Add it."),
-      el("ul", { class: "list" }, ...unplaced.map((u) => this.unplacedRow(u))),
+  /** "Label  12 / 345" with a bar under it. */
+  private progress(label: string, found: number, total: number) {
+    const pct = total ? (found / total) * 100 : 0;
+    return el("div", { class: "prog" },
+      el("span", { class: "label" }, label),
+      el("span", { class: "prog-n" }, found.toLocaleString(), el("small", {}, ` / ${total.toLocaleString()}`)),
+      el("div", { class: "bar", role: "progressbar", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": found },
+        el("i", { style: `width:${pct.toFixed(2)}%` })),
     );
   }
 
-  private secretRow(p: Pin) {
-    const found = this.filter.found.has(p.id);
-    return el("li", {},
-      el("button", { type: "button", class: `row${found ? " done" : ""}${this.selected?.id === p.id ? " on" : ""}`, onclick: () => this.select(p, true) },
-        el("span", { class: `pill st-${p.status ?? "single"}` }, STATUS_LABEL[p.status ?? "single"]),
-        el("span", { class: "row-title" }, p.title ?? p.name),
-        el("small", {}, [p.area || p.near?.name, p.precision === "landmark" ? "approx." : ""].filter(Boolean).join(" · ")),
-      ),
-    );
+  /** A section with a pink header that folds open and shut. */
+  private group(id: string, title: string, count: string, tools: HTMLElement[], body: HTMLElement[]) {
+    const open = !this.closedGroups.has(id);
+    const inner = el("div", { class: "grp-body" }, ...body);
+    inner.hidden = !open;
+    const head = el("button", {
+      type: "button", class: "grp-head", "aria-expanded": String(open),
+      onclick: () => {
+        const now = head.getAttribute("aria-expanded") !== "true";
+        head.setAttribute("aria-expanded", String(now));
+        inner.hidden = !now;
+        now ? this.closedGroups.delete(id) : this.closedGroups.add(id);
+      },
+    }, icon("chev"), el("h3", {}, title), el("span", { class: "n" }, count));
+    head.querySelector("svg")?.classList.add("chev");
+    return el("section", { class: "grp" }, el("div", { class: "grp-line" }, head, ...tools), inner);
   }
 
-  private unplacedRow(u: Unplaced) {
-    return el("li", {},
-      el("button", { type: "button", class: "row", onclick: () => this.showDetail(null, u) },
-        el("span", { class: `pill st-${u.status ?? "single"}` }, STATUS_LABEL[u.status ?? "single"]),
-        el("span", { class: "row-title" }, u.title ?? u.id),
-      ),
-    );
+  private checkbox(id: string, label: string, checked: boolean, onchange: (on: boolean) => void) {
+    const input = el("input", { type: "checkbox", id, checked }) as HTMLInputElement;
+    input.addEventListener("change", () => onchange(input.checked));
+    return el("label", { class: "check", for: id }, input, label);
   }
 
-  private layersTab(): HTMLElement {
+  // Map tab: every layer, grouped, with show/hide, counts and a list of its pins.
+  private mapTab(): HTMLElement {
     const counts = countByKind(this.data.pins, this.filter.found);
+    const present = this.data.kinds.filter((k) => counts.get(k.key)?.total);
+    const trackable = present.filter((k) => k.pinnable && k.key !== "secret");
+    let total = 0, found = 0;
+    for (const k of trackable) { const c = counts.get(k.key)!; total += c.total; found += c.found; }
+    const setKinds = (keys: string[], on: boolean) => {
+      for (const k of keys) on ? this.filter.kinds.add(k) : this.filter.kinds.delete(k);
+      this.refresh();
+    };
+
     const groups = this.data.groups.map((g) => {
-      const kinds = this.data.kinds.filter((k) => k.group === g && counts.get(k.key)?.total);
+      const kinds = present.filter((k) => k.group === g);
       if (!kinds.length) return null;
-      const allOn = kinds.every((k) => this.filter.kinds.has(k.key));
-      return el("section", { class: "group" },
-        el("div", { class: "group-head" },
-          el("h3", {}, g),
-          el("button", {
-            type: "button", class: "link-btn",
-            onclick: () => { kinds.forEach((k) => (allOn ? this.filter.kinds.delete(k.key) : this.filter.kinds.add(k.key))); this.persist(); this.applyStates(); this.renderSide(); },
-          }, allOn ? "Hide all" : "Show all"),
-        ),
-        el("div", { class: "kinds" },
-          ...kinds.map((k) => {
-            const c = counts.get(k.key)!;
-            const id = `k-${k.key}`;
-            const input = el("input", { type: "checkbox", id, checked: this.filter.kinds.has(k.key) }) as HTMLInputElement;
-            input.addEventListener("change", () => { input.checked ? this.filter.kinds.add(k.key) : this.filter.kinds.delete(k.key); this.persist(); this.applyStates(); });
-            return el("label", { class: "kind", for: id }, input,
-              this.marker(k.key),
-              el("span", { class: "k-name" }, k.name),
-              el("span", { class: "k-count" }, k.pinnable && c.found ? `${c.found}/${c.total}` : c.total),
-            );
-          }),
-        ),
-      );
+      const keys = kinds.map((k) => k.key);
+      const allOn = keys.every((k) => this.filter.kinds.has(k));
+      let gt = 0, gf = 0;
+      for (const k of kinds) { const c = counts.get(k.key)!; gt += c.total; gf += c.found; }
+      const tracked = kinds.every((k) => k.pinnable);
+      return this.group(`map:${g}`, g, tracked ? `${gf.toLocaleString()} / ${gt.toLocaleString()}` : gt.toLocaleString(),
+        [el("button", { type: "button", class: "link-btn", onclick: () => setKinds(keys, !allOn) }, allOn ? "Hide" : "Show")],
+        kinds.map((k) => this.kindRow(k, counts.get(k.key)!)));
     });
 
-    const hide = el("input", { type: "checkbox", id: "hide-found", checked: this.filter.hideFound }) as HTMLInputElement;
-    hide.addEventListener("change", () => { this.filter.hideFound = hide.checked; this.persist(); this.applyStates(); });
-    const labels = el("input", { type: "checkbox", id: "show-labels", checked: this.saved.labels }) as HTMLInputElement;
-    labels.addEventListener("change", () => { this.saved.labels = labels.checked; this.view.showLabels = labels.checked; save(this.saved); });
-
     return el("div", { class: "tab" },
-      el("div", { class: "toggles" },
-        el("label", { class: "switch", for: "hide-found" }, hide, "Hide what I've found"),
-        el("label", { class: "switch", for: "show-labels" }, labels, "Area names"),
+      this.progress("Collectibles & activities found", found, total),
+      el("div", { class: "toolbar" },
+        el("button", { type: "button", class: "mini-btn", onclick: () => setKinds(present.map((k) => k.key), true) }, "Show all"),
+        el("button", { type: "button", class: "mini-btn", onclick: () => setKinds(present.map((k) => k.key), false) }, "Hide all"),
+        this.checkbox("hide-found", "Hide found", this.filter.hideFound, (on) => { this.filter.hideFound = on; this.persist(); this.applyStates(); }),
+        this.checkbox("show-labels", "Area names", this.saved.labels, (on) => { this.saved.labels = on; this.view.showLabels = on; save(this.saved); }),
       ),
-      ...groups,
+      ...groups.filter((x): x is HTMLElement => !!x),
+      this.saveBox(),
     );
   }
 
-  private progressTab(): HTMLElement {
-    const counts = countByKind(this.data.pins, this.filter.found);
-    const trackable = this.data.kinds.filter((k) => k.pinnable && counts.get(k.key)?.total);
-    let total = 0, found = 0;
-    trackable.forEach((k) => { const c = counts.get(k.key)!; total += c.total; found += c.found; });
-    const pct = total ? Math.round((found / total) * 100) : 0;
+  /** A layer: click to show or hide it on the map; + lists its pins. */
+  private kindRow(k: Kind, c: { total: number; found: number }) {
+    const on = this.filter.kinds.has(k.key);
+    const open = this.openKinds.has(k.key);
+    const list = el("ul", { class: "k-list", "aria-label": k.name });
+    list.hidden = !open;
+    if (open) this.fillKindList(list, k.key);
+    const more = el("button", {
+      type: "button", class: "k-more", "aria-expanded": String(open), "aria-label": `List every place in ${k.name}`, title: "List them",
+      onclick: () => {
+        const now = !this.openKinds.has(k.key);
+        now ? this.openKinds.add(k.key) : this.openKinds.delete(k.key);
+        more.setAttribute("aria-expanded", String(now));
+        list.hidden = !now;
+        if (now && !list.childElementCount) this.fillKindList(list, k.key);
+      },
+    }, icon("plus"));
+    return el("div", { class: "k-item" },
+      el("div", { class: "k-row" },
+        el("button", {
+          type: "button", class: "k-toggle", "aria-pressed": String(on), title: `${on ? "Hide" : "Show"} ${k.name} on the map`,
+          onclick: () => { on ? this.filter.kinds.delete(k.key) : this.filter.kinds.add(k.key); this.refresh(); },
+        },
+          this.marker(k.key),
+          el("span", { class: "k-name" }, k.name),
+          el("span", { class: "k-count" }, k.pinnable ? `${c.found.toLocaleString()} / ${c.total.toLocaleString()}` : c.total.toLocaleString()),
+        ),
+        more,
+      ),
+      list,
+    );
+  }
 
+  private fillKindList(list: HTMLElement, kindKey: string) {
+    const label = (p: Pin) => p.title ?? p.name;
+    const pins = this.data.pins.filter((p) => p.kind === kindKey).sort((a, b) =>
+      Number(a.name.startsWith("Unnamed")) - Number(b.name.startsWith("Unnamed")) || label(a).localeCompare(label(b)));
+    const add = (from: number) => {
+      list.querySelector(".k-step")?.remove();
+      for (const p of pins.slice(from, from + LIST_STEP)) {
+        list.append(el("li", {}, el("button", {
+          type: "button", class: this.filter.found.has(p.id) ? "done" : "",
+          onclick: () => {
+            if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.hideFound = false; this.filter.secretView = "all"; this.persist(); }
+            this.select(p, true);
+          },
+        }, el("span", {}, label(p)), el("small", {}, p.area.split(", ")[0] ?? ""))));
+      }
+      const left = pins.length - from - LIST_STEP;
+      if (left > 0) list.append(el("li", { class: "k-step" }, el("button", { type: "button", class: "link-btn", onclick: () => add(from + LIST_STEP) }, `Show ${Math.min(left, LIST_STEP)} more of ${left.toLocaleString()}`)));
+    };
+    add(0);
+  }
+
+  private saveBox() {
     const file = el("input", { type: "file", accept: "application/json,.json", id: "import-file", class: "visually-hidden" }) as HTMLInputElement;
     const status = el("p", { class: "hint", role: "status" });
     file.addEventListener("change", async () => {
@@ -356,45 +449,79 @@ export class App {
         const r = importProgress(await f.text());
         r.found.forEach((id) => this.pinById.has(id) && this.filter.found.add(id));
         Object.assign(this.saved.notes, r.notes);
-        this.persist(); this.applyStates(); this.renderSide();
-        this.q<HTMLElement>("#side-body .hint[role=status]")?.replaceChildren(`Imported ${r.found.length} found places.`);
+        this.refresh();
+        this.q<HTMLElement>(".save-box [role=status]")?.replaceChildren(`Loaded ${r.found.length} found places.`);
       } catch (e) {
         status.textContent = (e as Error).message;
       }
     });
-
-    return el("div", { class: "tab" },
-      el("div", { class: "big-progress" },
-        el("b", {}, `${pct}%`),
-        el("span", {}, `${found} of ${total} collectibles, activities and secrets found`),
-        el("div", { class: "bar" }, el("i", { style: `width:${pct}%` })),
-      ),
-      el("ul", { class: "progress-list" },
-        ...trackable.map((k) => {
-          const c = counts.get(k.key)!;
-          const p = Math.round((c.found / c.total) * 100);
-          return el("li", {},
-            this.marker(k.key),
-            el("span", { class: "k-name" }, k.name),
-            el("span", { class: "k-count" }, `${c.found}/${c.total}`),
-            el("div", { class: "bar thin" }, el("i", { style: `width:${p}%;--c:${k.colour}` })),
-          );
-        }),
-      ),
+    return el("section", { class: "save-box" },
+      el("h3", { class: "label" }, "Your progress"),
+      el("p", { class: "hint" }, "Found places and notes stay in this browser. Save a file to move them to another device."),
       el("div", { class: "actions" },
         el("button", {
-          type: "button", class: "btn",
+          type: "button", class: "btn small",
           onclick: () => {
             const blob = new Blob([exportProgress(this.saved)], { type: "application/json" });
             const a = el("a", { href: URL.createObjectURL(blob), download: `leonida-secrets-progress-${new Date().toISOString().slice(0, 10)}.json` });
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 1000);
           },
-        }, "Save progress file"),
-        el("label", { class: "btn", for: "import-file" }, "Load progress file"), file,
+        }, "Save progress"),
+        el("label", { class: "btn small ghost", for: "import-file" }, "Load progress"), file,
       ),
       status,
-      el("p", { class: "hint" }, "Progress and notes stay in this browser. Save a progress file to move them to another device."),
+    );
+  }
+
+  // Secrets tab: quick views, then the secrets grouped by theme.
+  private secretsTab(): HTMLElement {
+    const placed = this.data.pins.filter((p) => p.kind === "secret");
+    const all: SecretEntry[] = [...placed.map((p) => ({ info: p, pin: p })), ...this.data.unplaced.map((u) => ({ info: u, pin: null }))];
+    const view = this.filter.secretView;
+    const found = placed.filter((p) => this.filter.found.has(p.id)).length;
+    const shown = all.filter((x) => secretMatches(x.info, !!x.pin, view));
+
+    const chips = el("div", { class: "chips", role: "group", "aria-label": "Which secrets to show" },
+      ...SECRET_VIEWS.map((v) => el("button", {
+        type: "button", class: "chip", "aria-pressed": String(v === view),
+        onclick: () => { this.filter.secretView = v; this.refresh(); },
+      }, VIEW_LABEL[v], el("span", { class: "n" }, all.filter((x) => secretMatches(x.info, !!x.pin, v)).length))),
+    );
+    const rank = (x: SecretEntry) => STATUS_ORDER.indexOf(x.info.status ?? "single");
+    const name = (x: SecretEntry) => x.info.title ?? x.pin?.name ?? x.info.id;
+    const groups = SECRET_GROUPS.map((g) => {
+      const items = shown.filter((x) => secretGroup(x.info) === g).sort((a, b) => Number(!a.pin) - Number(!b.pin) || rank(a) - rank(b) || name(a).localeCompare(name(b)));
+      if (!items.length) return null;
+      const onMap = items.filter((x) => x.pin);
+      const done = onMap.filter((x) => this.filter.found.has(x.pin!.id)).length;
+      return this.group(`secrets:${g}`, g, `${done} / ${items.length}`, [], [el("ul", { class: "list" }, ...items.map((x) => this.secretRow(x)))]);
+    }).filter((x): x is HTMLElement => !!x);
+
+    return el("div", { class: "tab" },
+      this.progress("Secrets & myths found", found, placed.length),
+      chips,
+      !this.filter.kinds.has("secret") && el("button", { type: "button", class: "notice", onclick: () => { this.filter.kinds.add("secret"); this.refresh(); } }, "Secrets are hidden on the map. Show them"),
+      ...(groups.length ? groups : [el("p", { class: "hint" }, view === "video" ? "No clips linked yet. Know one? Use “Suggest a fix” on a secret." : "Nothing here yet.")]),
+      el("p", { class: "hint legend" }, "How sure we are: ",
+        ...STATUS_ORDER.flatMap((st) => [el("span", { class: `dot st-${st}` }), ` ${STATUS_LABEL[st]}  `])),
+    );
+  }
+
+  private secretRow({ info, pin }: SecretEntry) {
+    const st = info.status ?? "single";
+    const found = !!pin && this.filter.found.has(pin.id);
+    const where = pin ? [pin.area.split(", ")[0] || pin.near?.name, pin.precision === "landmark" ? "approx." : ""].filter(Boolean).join(" · ") : "No location yet";
+    return el("li", {},
+      el("button", {
+        type: "button", class: `row${found ? " done" : ""}${pin && this.selected?.id === pin.id ? " on" : ""}`, title: STATUS_LABEL[st],
+        onclick: () => (pin ? this.select(pin, true) : this.showDetail(null, info)),
+      },
+        el("span", { class: `dot st-${st}` }),
+        el("span", { class: "row-title" }, info.title ?? pin?.name ?? info.id),
+        found ? icon("check") : false,
+        el("small", {}, [STATUS_LABEL[st], where].filter(Boolean).join(" · ")),
+      ),
     );
   }
 
@@ -404,6 +531,7 @@ export class App {
     this.applyStates();
     if (p) {
       if (fly) this.view.flyToPin(p);
+      if (this.phone.matches) this.setPanel(true, false);
       if (location.hash !== `#pin=${p.id}`) history.replaceState(null, "", `#pin=${encodeURIComponent(p.id)}`);
       this.showDetail(p);
     } else {
@@ -417,7 +545,7 @@ export class App {
     const m = location.hash.match(/^#pin=(.+)$/);
     const p = m && this.pinById.get(decodeURIComponent(m[1]));
     if (p && p.id !== this.selected?.id) {
-      if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.statuses.add(p.status ?? "single"); this.filter.hideFound = false; }
+      if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.secretView = "all"; this.filter.hideFound = false; }
       this.select(p, true);
     }
   }
@@ -523,7 +651,7 @@ export class App {
       actions.append(
         pinnable ? el("button", {
           type: "button", class: `btn${found ? " on" : ""}`, "aria-pressed": String(found), "data-key": "f",
-          onclick: () => { found ? this.filter.found.delete(p.id) : this.filter.found.add(p.id); this.persist(); this.applyStates(); this.showDetail(p); if (this.tab !== "layers") this.renderSide(); },
+          onclick: () => { found ? this.filter.found.delete(p.id) : this.filter.found.add(p.id); this.persist(); this.applyStates(); this.showDetail(p); this.renderSide(); },
         }, found ? "Found" : "Mark as found", el("kbd", {}, "F")) : "",
         el("button", { type: "button", class: "btn ghost", "data-key": "m", onclick: () => this.view.flyToPin(p) }, "On the map", el("kbd", {}, "M")),
         el("button", {
@@ -614,9 +742,12 @@ export class App {
       el("p", { class: "hint" }, "Listed so you can compare. Nothing is copied from maps that don't offer an open licence."),
       el("ul", { class: "ref-list" }, ...c.sites.map((s) => el("li", {}, link(s.url, s.name), ` · ${s.licence} · ${s.imported ? "imported" : "not copied"}. ${s.note}`))),
       el("h3", {}, "Software"),
-      el("p", {}, link("https://threejs.org", "three.js"), " (MIT) renders the 3D map. Marker icons are drawn from ", link("https://tabler.io/icons", "Tabler Icons"), " (MIT). Text is set in ", link("https://fonts.google.com/specimen/Barlow", "Barlow"), " (SIL Open Font License)."),
+      el("p", {}, link("https://threejs.org", "three.js"), " (MIT) renders the 3D map. Marker icons are drawn from ", link("https://tabler.io/icons", "Tabler Icons"), " (MIT). Text is set in ", link("https://fonts.google.com/specimen/Barlow", "Barlow"), " (SIL Open Font License); titles use Pricedown by Typodermic when it's installed on your device."),
       el("h3", {}, "Disclaimer"),
-      el("p", { class: "hint" }, "Fan-made and unofficial. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related names are trademarks of Take-Two Interactive. No Rockstar map art, logos or in-game screenshots are hosted here; screenshots open on their source site."),
+      el("p", { class: "hint" }, "Fan-made and unofficial. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related names are trademarks of Take-Two Interactive. ",
+        this.hasLogo
+          ? "The Grand Theft Auto VI logo shown on this copy is their trademark too, used only to name the game. No Rockstar map art or in-game screenshots are hosted here; screenshots open on their source site."
+          : "No Rockstar map art, logos or in-game screenshots are hosted here; screenshots open on their source site."),
       el("p", { class: "hint" }, `Map data pinned on ${c.dataPinnedAt}.`),
     );
     dlg.showModal();
