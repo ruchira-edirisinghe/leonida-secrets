@@ -12,6 +12,8 @@ export interface Saved {
   labels: boolean;
   /** The left panel is folded away (desktop) or the sheet is down (phones). */
   panelCollapsed: boolean;
+  /** The quick guide has been shown once (it opens by itself on the first visit). */
+  guideSeen: boolean;
 }
 
 const DEFAULTS: Saved = {
@@ -24,6 +26,7 @@ const DEFAULTS: Saved = {
   time: "day",
   labels: true,
   panelCollapsed: false,
+  guideSeen: false,
 };
 
 export function load(): Saved {

@@ -56,6 +56,8 @@ export class App {
     this.applyStates();
     this.openFromHash();
     window.addEventListener("hashchange", () => this.openFromHash());
+    // First visit: the quick guide, unless a shared link opened a pin.
+    if (!this.saved.guideSeen && !this.selected) setTimeout(() => this.openGuide(), 700);
   }
 
   // ---------- persistence ----------
@@ -157,6 +159,7 @@ export class App {
     this.bindCompass();
 
     this.q("#open-credits").addEventListener("click", () => this.openCredits());
+    this.q("#open-guide").addEventListener("click", () => this.openGuide());
     this.root.querySelectorAll("[data-open-credits]").forEach((b) => b.addEventListener("click", () => this.openCredits()));
     this.root.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) =>
       b.addEventListener("click", () => {
@@ -326,6 +329,12 @@ export class App {
     );
   }
 
+  /** One line of help at the top of a tab, with a link to the full guide. */
+  private tabHint(ic: Parameters<typeof icon>[0], text: string) {
+    return el("p", { class: "tab-hint" }, icon(ic), el("span", {}, text),
+      el("button", { type: "button", class: "link-btn", onclick: () => this.openGuide() }, "Guide"));
+  }
+
   /** A section with a pink header that folds open and shut. */
   private group(id: string, title: string, count: string, tools: HTMLElement[], body: HTMLElement[]) {
     const open = !this.closedGroups.has(id);
@@ -377,6 +386,7 @@ export class App {
 
     return el("div", { class: "tab" },
       this.progress("Collectibles & activities found", found, total),
+      this.tabHint("layers", "Tap a layer to show or hide it on the map. + lists every place in it."),
       el("div", { class: "toolbar" },
         el("button", { type: "button", class: "mini-btn", onclick: () => setKinds(present.map((k) => k.key), true) }, "Show all"),
         el("button", { type: "button", class: "mini-btn", onclick: () => setKinds(present.map((k) => k.key), false) }, "Hide all"),
@@ -503,6 +513,7 @@ export class App {
 
     return el("div", { class: "tab" },
       this.progress("Secrets & myths found", found, placed.length),
+      this.tabHint("sparkle", "Filter with the chips, then tap a secret to fly to it."),
       chips,
       !this.filter.kinds.has("secret") && el("button", { type: "button", class: "notice", onclick: () => { this.filter.kinds.add("secret"); this.refresh(); } }, "Secrets are hidden on the map. Show them"),
       ...(groups.length ? groups : [el("p", { class: "hint" }, view === "video" ? "No clips linked yet. Know one? Use “Suggest a fix” on a secret." : "Nothing here yet.")]),
@@ -754,6 +765,8 @@ export class App {
     if (!dlg.open) dlg.showModal();
     const body = dlg.querySelector<HTMLElement>(".m-body");
     if (body) body.scrollTop = 0;
+    // Start on the main action (or the content), not on the close button.
+    dlg.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true }) ?? body?.focus({ preventScroll: true });
   }
 
   private closeModal(dlg: HTMLDialogElement) {
@@ -784,6 +797,59 @@ export class App {
     };
     body.onscroll = mark;
     mark();
+  }
+
+  // ---------- quick guide ----------
+  private openGuide() {
+    const dlg = this.q<HTMLDialogElement>("#guide");
+    if (!dlg.dataset.bound) {
+      this.bindModal(dlg);
+      dlg.addEventListener("close", () => { if (!this.saved.guideSeen) { this.saved.guideSeen = true; save(this.saved); } });
+      dlg.dataset.bound = "1";
+    }
+    const touch = matchMedia("(pointer: coarse)").matches;
+    const k = (key: string) => el("kbd", { class: "g-key" }, key);
+    const row = (keys: HTMLElement[], text: string | (HTMLElement | string)[]) =>
+      el("li", { class: "g-row" }, el("span", { class: "g-keys" }, ...keys), el("span", {}, ...(Array.isArray(text) ? text : [text])));
+    const step = (n: number, ic: Parameters<typeof icon>[0], title: string, rows: HTMLElement[], note?: string) =>
+      el("li", { class: "g-step" },
+        el("div", { class: "g-head" }, el("span", { class: "g-n" }, String(n)), el("h3", {}, title), el("span", { class: "g-ic" }, icon(ic))),
+        el("ul", { class: "g-rows" }, ...rows),
+        note ? el("p", { class: "hint" }, note) : false,
+      );
+    const dots = STATUS_ORDER.map((st) => el("span", { class: "g-dot" }, el("span", { class: `dot st-${st}` }), STATUS_LABEL[st]));
+
+    dlg.querySelector(".m-body")!.replaceChildren(
+      el("ol", { class: "g-steps" },
+        step(1, "hand", "Move around", touch
+          ? [row([k("Drag")], "Slide the map"), row([k("Pinch")], "Zoom in and out"), row([k("Two fingers")], "Drag to turn and tilt"), row([k("Compass")], "Tap to face north")]
+          : [row([k("Drag")], "Slide the map"), row([k("Scroll")], "Zoom in and out"), row([k("Right-drag")], "Turn and tilt (3D)"), row([k("Compass")], "Click to face north, drag to turn")],
+          "2D / 3D and Day / Night sit at the bottom right."),
+        step(2, "layers", "Choose what's on the map", [
+          row([k("Map tab")], "Every kind of place is a row. Tap a row to show or hide it."),
+          row([k("+")], "Lists every place in that layer. Tap one to fly there."),
+          row([k("Show all"), k("Hide all")], "Switch every layer at once."),
+          row([k("Hide found")], "Hides the places you've ticked off."),
+        ]),
+        step(3, "sparkle", "Hunt secrets", [
+          row([k("Secrets tab")], "Easter eggs, mysteries and myths, grouped by theme."),
+          row([k("Chips")], "Filter: on the map, with video, confirmed, myths."),
+          el("li", { class: "g-row g-legend" }, el("span", { class: "g-keys" }, k("Dots")), el("span", { class: "g-dots" }, ...dots)),
+        ]),
+        step(4, "pin", "Open a pin", [
+          row([k(touch ? "Tap" : "Click")], "Any icon opens its card: where, what, videos and sources."),
+          row([k("F")], "Mark it as found"),
+          row([k("M")], "Fly back to it"),
+          row([k("C")], "Copy a link to share"),
+        ], "Found places and notes stay in this browser. Save progress (Map tab) moves them to another device."),
+      ),
+      el("p", { class: "g-tip" }, icon("search"), el("span", {}, "Looking for something? Press ", k("/"), " or use the search box to find any place, secret or collectible.")),
+    );
+    dlg.querySelector(".m-foot")!.replaceChildren(
+      el("span", {}, "Fan-made map of GTA VI's Leonida."),
+      el("button", { type: "button", class: "btn", "data-close": "", "data-autofocus": "" }, "Got it, show me the map"),
+    );
+    this.openModal(dlg);
   }
 
   // ---------- credits ----------
