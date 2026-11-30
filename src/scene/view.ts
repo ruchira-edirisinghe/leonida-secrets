@@ -200,8 +200,9 @@ export class MapView {
     return { x: t.x + CX, y: t.z + CY };
   }
 
-  /** Draws a route through these places in order, with numbered stops; null clears it. */
-  setRoute(stops: Pin[] | null) {
+  /** Draws a route through these places in order, with numbered stops; null clears it. `path`: the line to draw
+   * (map points, e.g. along the roads); without it the stops are joined by straight lines. */
+  setRoute(stops: Pin[] | null, path?: { x: number; y: number }[]) {
     for (const line of this.route) {
       this.scene.remove(line);
       line.geometry.dispose();
@@ -211,7 +212,7 @@ export class MapView {
     this.labels.setStops(stops ?? []);
     if (stops && stops.length > 1) {
       const pos: number[] = [];
-      for (const p of stops) pos.push(toWorldX(p.x), 0.02, toWorldZ(p.y));
+      for (const p of path ?? stops) pos.push(toWorldX(p.x), 0.02, toWorldZ(p.y));
       const w = this.host.clientWidth, h = this.host.clientHeight;
       for (const [width, colour, opacity, order] of [[7, 0x1b1030, 0.75, 4], [3.5, 0xff4fa0, 1, 5]] as const) {
         const geo = new LineGeometry();
