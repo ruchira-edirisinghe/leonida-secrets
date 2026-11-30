@@ -139,6 +139,7 @@ export class MapView {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.layer.setViewport(h);
     this.screenDirty = true;
   }
 
@@ -187,7 +188,8 @@ export class MapView {
       this.v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).project(this.camera);
       if (this.v.z > 1) { this.screen[i * 2] = -1e6; continue; }
       this.screen[i * 2] = ((this.v.x + 1) / 2) * w;
-      this.screen[i * 2 + 1] = ((1 - this.v.y) / 2) * h;
+      // Pick on the badge, which is drawn above the spot.
+      this.screen[i * 2 + 1] = ((1 - this.v.y) / 2) * h - this.layer.lift(i);
     }
     this.screenDirty = false;
   }

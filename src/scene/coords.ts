@@ -9,5 +9,3 @@ export const toWorldX = (x: number) => x - CX;
 export const toWorldZ = (y: number) => y - CY;
 /** For THREE.Shape: shape y is -z so that rotateX(-PI/2) lays it flat with the right orientation. */
 export const toShape = (x: number, y: number): [number, number] => [x - CX, -(y - CY)];
-/** Height the pins float at. */
-export const PIN_H = 2.7;
