@@ -1,7 +1,7 @@
-// Copies local-only assets into public/ (git-ignored, never committed):
-// - the Pricedown title font from this PC's installed fonts -> public/fonts/
+// Refreshes the brand assets in public/ (both are committed and published with the site):
+// - the Pricedown title font from this PC's installed fonts -> public/fonts/pricedown.otf
 // - the game logo, if you point LOGO at it -> public/brand/logo.png (trimmed and resized with Python + Pillow)
-// Neither is open-licensed. Without them the site falls back to Barlow Condensed and its own sunset mark.
+// Neither is open-licensed; see README. Without them the site falls back to Barlow Condensed and its own sunset mark.
 //
 //   npm run fonts
 //   LOGO="C:\path\to\logo.png" npm run fonts
