@@ -1,0 +1,82 @@
+{
+  "_about": "Articles and guides that secrets in data/secrets.json cite. Only facts are taken from them, rewritten in our own words, with a link back. Author is filled in only when the page names one.",
+  "references": [
+    {
+      "id": "yahoo-live",
+      "title": "'GTA 6' live updates: Record $3.8 billion launch, viral clips and the secrets players are finding in Leonida",
+      "publisher": "Yahoo Tech",
+      "url": "https://tech.yahoo.com/gaming/breaking-news/live/gta-6-live-updates-record-38-billion-launch-viral-clips-and-the-secrets-players-are-finding-in-leonida-163038757.html",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "gameriv",
+      "title": "GTA 6 Easter Eggs: Red Hulk, Bigfoot, Aliens, Giant Mutant Crab, and More Hidden Secrets",
+      "publisher": "GameRiv",
+      "url": "https://gameriv.com/gta-6-easter-eggs/",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "happygamer",
+      "title": "GTA 6 Easter Eggs: Every Secret Players Have Found So Far",
+      "publisher": "Happy Gamer",
+      "url": "https://happygamer.com/gta-6-easter-eggs-every-secret-188002",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "indy100",
+      "title": "GTA 6: The 26 best Easter eggs and secrets found so far in Leonida",
+      "publisher": "indy100 (via NewsBreak)",
+      "url": "https://www.newsbreak.com/indy100-1276868/5031496033847-gta-6-the-26-best-easter-eggs-and-secrets-found-so-far-in-leonida",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "detonated",
+      "title": "GTA 6 Easter Eggs: All Secrets & Hidden References",
+      "publisher": "DETONATED",
+      "url": "https://detonated.com/gta-6-easter-eggs/",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "foxnews-outkick",
+      "title": "Multiple Bigfoot sightings reported by gamers who have gotten their hands on 'GTA VI'",
+      "publisher": "OutKick / Fox News",
+      "url": "https://www.foxnews.com/outkick-sports/multiple-bigfoot-sightings-reported-gamers-hands-gta-vi.amp",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "kami-labs",
+      "title": "GTA 6 Bigfoot: the Skunk Ape of Leonida's swamps",
+      "publisher": "Kami Labs",
+      "url": "https://kami-labs.fr/en/grand-theft-auto-6/gta-6-bigfoot-skunk-ape/",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "universe-magazine",
+      "title": "UFO abduction and Bigfoot encounter: the strangest discoveries from the first few hours of GTA 6",
+      "publisher": "Universe Magazine",
+      "url": "https://universemagazine.com/en/ufo-abduction-and-bigfoot-encounter-the-strangest-discoveries-from-the-first-few-hours-of-gta-6/",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "gta-zone",
+      "title": "GTA 6 Easter Eggs: Bigfoot, UFO, Dexter and Every Location",
+      "publisher": "GTA Zone",
+      "url": "https://gta-zone.com/news/gta-6-easter-eggs/",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "leonidaverse",
+      "title": "GTA 6 Easter Eggs & Secrets: full list",
+      "publisher": "Leonida Verse",
+      "url": "https://leonidaverse.com/en/codex/gta-6-easter-eggs",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "gtascoop",
+      "title": "GTA 6 Easter Eggs & Secrets: Every One Found So Far (Map)",
+      "publisher": "GTA Scoop",
+      "url": "https://gtascoop.com/guides/gta-6-easter-eggs-and-secrets/",
+      "accessed": "2026-11-30"
+    }
+  ]
+}
