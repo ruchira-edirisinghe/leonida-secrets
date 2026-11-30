@@ -78,4 +78,22 @@ describe("built data", () => {
   it("never fetches from gtadb.org: landmark photos are links, not files", () => {
     expect(pins.pins.every((p) => !p.shot?.includes("gtadb"))).toBe(true);
   });
+
+  it("names the map's areas from regions down to places", () => {
+    const byKind = (k: string) => world.labels.filter((l) => l.kind === k).map((l) => l.name);
+    expect(byKind("region")).toEqual(expect.arrayContaining(["Vice City", "Leonida Keys", "Grassrivers"]));
+    expect(byKind("town")).toEqual(expect.arrayContaining(["Key Lento", "Port Gellhorn", "Vice Beach", "Hamlet", "Capri"]));
+    expect(byKind("district")).toEqual(expect.arrayContaining(["Little Cuba", "Downtown", "Ocean Beach"]));
+    expect(byKind("landmark").length).toBeGreaterThan(40);
+    expect(byKind("place").length).toBeGreaterThan(1000);
+    // Area names appear once, and every label is on the map.
+    const areas = world.labels.filter((l) => !["landmark", "place"].includes(l.kind)).map((l) => l.name);
+    expect(new Set(areas).size).toBe(areas.length);
+    for (const l of world.labels) expect(l.x >= 0 && l.x <= 1024 && l.y >= 0 && l.y <= 1024).toBe(true);
+  });
+
+  it("puts Key Lento on the Keys, south of Hamlet", () => {
+    const at = (n: string) => world.labels.find((l) => l.name === n)!;
+    expect(at("Key Lento").y).toBeGreaterThan(at("Hamlet").y + 50);
+  });
 });

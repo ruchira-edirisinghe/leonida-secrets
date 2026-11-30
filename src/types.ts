@@ -68,10 +68,19 @@ export interface PinData {
 export type Ring = [number, number][];
 export type Polygon = Ring[];
 
+export type LabelKind = "region" | "county" | "town" | "district" | "landmark" | "place";
+export interface MapLabel {
+  name: string;
+  x: number;
+  y: number;
+  kind: LabelKind;
+  w: number;
+}
+
 export interface WorldData {
   buildings: { rings: Polygon; h: number }[];
-  labels: { name: string; x: number; y: number }[];
-  districts: { name: string; x: number; y: number }[];
+  /** Names on the map, biggest first. `w` orders labels of the same kind (bigger is named first). */
+  labels: MapLabel[];
 }
 
 export interface Dataset {
