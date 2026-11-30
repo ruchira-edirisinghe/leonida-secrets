@@ -1,0 +1,43 @@
+{
+  "id": "open-gta6-map",
+  "commit": "a1eda8d82b21e452be02196f0f26a7b120d72d6d",
+  "fetchedAt": "2026-11-30T08:46:01.775Z",
+  "files": {
+    "locations.json": {
+      "bytes": 2048012,
+      "sha256": "289628eedbf72f6139df570fc96071fbf2102149bd23920d6a2783789e3a1631"
+    },
+    "places.json": {
+      "bytes": 272169,
+      "sha256": "aeb79b2fd5f89cda1dcdf8c9fe78a459cbae6744729f402ea77cd19f27f60f0a"
+    },
+    "categories.json": {
+      "bytes": 8239,
+      "sha256": "edde77e27eb61a0f07f4a6dbfba78890eb4e674071317b641a32098b2273ef38"
+    },
+    "land.json": {
+      "bytes": 497469,
+      "sha256": "d3dd45d38e220b12b2e3047be3b4abd23e59a70e86ba706f854c0736cb8495c3"
+    },
+    "surface.json": {
+      "bytes": 1456800,
+      "sha256": "a714611448bd6ea802e64d3c1f6c594c2725dbc3d7329d51a5e6d4006d83d217"
+    },
+    "roads.json": {
+      "bytes": 4014882,
+      "sha256": "14b131c906e4e29f69821fe78f3705b5cde40e8c598082ab07009f2ff2501c26"
+    },
+    "rails.json": {
+      "bytes": 60863,
+      "sha256": "a09b2c1c19419f4e837f58f585c9c153efd742f8a2d6584b9185ac49d4d564d5"
+    },
+    "labels.json": {
+      "bytes": 653,
+      "sha256": "9e2ee3295d7c901ec16ea16323181a1a887cdf815161f367f821674575c9d780"
+    },
+    "districts.json": {
+      "bytes": 73277,
+      "sha256": "087020dd1f64b2c466b92e98c46997cc68e25a731c960d5d62c834955e3e13a5"
+    }
+  }
+}
