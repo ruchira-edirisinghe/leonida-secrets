@@ -42,29 +42,6 @@
   --shadow: 0 24px 60px #05010dcc, 0 2px 0 #ffffff08 inset;
   color-scheme: dark;
 }
-:root[data-map="day"] {
-  --bg: #fff8ef;
-  --ui: #fffaf3f2;
-  --ui-solid: #fffaf3;
-  --ui-2: #f6ecdf;
-  --ui-3: #efe1cf;
-  --line: #e6d6c1;
-  --ink: #241433;
-  --muted: #6f5f80;
-  --accent: #e8337f;
-  --accent-2: #f47b20;
-  --accent-3: #6d3fe0;
-  --accent-ink: #ffffff;
-  --cta: #241433;
-  --cta-ink: #ffffff;
-  --st-verified: #0e9461;
-  --st-multi: #1677bd;
-  --st-single: #b06f00;
-  --st-myth: #7446d6;
-  --st-debunked: #746b86;
-  --shadow: 0 20px 50px #5a3a2a33;
-  color-scheme: light;
-}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -272,12 +249,6 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
 .map-label.place { font: 500 11.5px/1.1 var(--font); color: #efe6f7; }
 .map-label.landmark::before, .map-label.place::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 4px; border-radius: 50%;
   vertical-align: 2px; background: currentColor; box-shadow: 0 0 0 1.5px var(--halo); }
-:root[data-map="day"] .map-label { --halo: #ffffff; color: #241433; }
-:root[data-map="day"] .map-label.region { color: #c2185b; text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 14px #fff; }
-:root[data-map="day"] .map-label.county { color: #8a3d6a; }
-:root[data-map="day"] .map-label.district { color: #3b2a55; }
-:root[data-map="day"] .map-label.landmark { color: #9c1b5b; }
-:root[data-map="day"] .map-label.place { color: #3b2a55; }
 .tip { position: absolute; left: 0; top: 0; display: grid; padding: 7px 11px; border-radius: 10px; background: var(--ui-solid); border: 1px solid var(--line); pointer-events: none; max-width: 280px; box-shadow: var(--shadow); z-index: 3; }
 .tip b { font: 700 15px/1.15 var(--cond); letter-spacing: 0.03em; text-transform: uppercase; }
 .tip small { color: var(--muted); }

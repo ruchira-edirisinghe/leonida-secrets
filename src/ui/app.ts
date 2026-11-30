@@ -139,20 +139,6 @@ export class App {
     m3.addEventListener("click", () => setMode("3d"));
     setMode(this.saved.mode);
 
-    const tDay = this.q<HTMLButtonElement>("#theme-day"), tDusk = this.q<HTMLButtonElement>("#theme-dusk");
-    const setTheme = (t: "day" | "dusk") => {
-      this.saved.theme = t;
-      document.documentElement.dataset.map = t;
-      tDay.setAttribute("aria-pressed", String(t === "day"));
-      tDusk.setAttribute("aria-pressed", String(t === "dusk"));
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "day" ? "#fffaf3" : "#1b1030");
-      this.view.setTheme(t);
-      save(this.saved);
-    };
-    tDay.addEventListener("click", () => setTheme("day"));
-    tDusk.addEventListener("click", () => setTheme("dusk"));
-    setTheme(this.saved.theme);
-
     this.q("#zoom-in").addEventListener("click", () => this.view.zoom(0.6));
     this.q("#zoom-out").addEventListener("click", () => this.view.zoom(1.6));
     this.q("#home").addEventListener("click", () => this.view.home());

@@ -4,33 +4,11 @@ import type { Polygon, WorldData } from "../types";
 import { toShape } from "./coords";
 import { TileGround, type TileMeta } from "./tiles";
 
-export type ThemeName = "dusk" | "day";
-
 /** Vertical exaggeration for buildings, as most 3D maps use, so the skyline reads from a distance. */
 const HEIGHT_SCALE = 2.2;
 
-interface Palette {
-  sky: string;
-  /** Multiplied into the map tiles. */
-  tint: string;
-  building: string;
-  emissive: string;
-  hemiSky: string;
-  hemiGround: string;
-  sun: string;
-}
-
-// The ground is the map tiles; these only set the sky, the light and how the tiles and buildings are tinted.
-export const PALETTES: Record<ThemeName, Palette> = {
-  dusk: {
-    sky: "#3b2352", tint: "#f2c9e6", building: "#cdb3ea", emissive: "#2a1640",
-    hemiSky: "#ffd2e6", hemiGround: "#2c1d4a", sun: "#ffb486",
-  },
-  day: {
-    sky: "#cfeaf6", tint: "#ffffff", building: "#a8b5cf", emissive: "#000000",
-    hemiSky: "#ffffff", hemiGround: "#8e9ab0", sun: "#fff1d8",
-  },
-};
+// One look: the map tiles in their true colours (like the in-game map), and buildings in the tiles' own pale grey.
+const LOOK = { building: "#e6e4ef", hemiSky: "#ffffff", hemiGround: "#8f97ad", sun: "#fff3e4" };
 
 function shapeFrom(poly: Polygon): THREE.Shape | null {
   const [outer, ...holes] = poly;
@@ -44,8 +22,6 @@ export interface World {
   group: THREE.Group;
   ground: TileGround;
   buildings: THREE.Mesh | null;
-  setTheme(t: ThemeName): void;
-  palette(): Palette;
 }
 
 export function buildWorld(data: WorldData, tilesUrl: string, tiles: TileMeta): World {
@@ -86,17 +62,11 @@ export function buildWorld(data: WorldData, tilesUrl: string, tiles: TileMeta): 
   sun.position.set(-420, 300, 380);
   group.add(hemi, sun);
 
-  let current: Palette = PALETTES.dusk;
-  function setTheme(t: ThemeName) {
-    const p = (current = PALETTES[t]);
-    ground.setTint(p.tint);
-    buildMat.color.set(p.building);
-    buildMat.emissive.set(p.emissive);
-    hemi.color.set(p.hemiSky);
-    hemi.groundColor.set(p.hemiGround);
-    sun.color.set(p.sun);
-  }
-  setTheme("dusk");
+  ground.setTint("#ffffff");
+  buildMat.color.set(LOOK.building);
+  hemi.color.set(LOOK.hemiSky);
+  hemi.groundColor.set(LOOK.hemiGround);
+  sun.color.set(LOOK.sun);
 
-  return { group, ground, buildings, setTheme, palette: () => current };
+  return { group, ground, buildings };
 }
