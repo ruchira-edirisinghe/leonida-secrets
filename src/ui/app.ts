@@ -566,6 +566,8 @@ export class App {
     this.route = { def, stops: order.map((i) => pins[i]), km: unitsToMetres(pathLength(pins, order)) / 1000 };
     this.applyStates();
     this.syncRoute();
+    // On phones, lower the sheet so the drawn route shows; the stop list is a swipe up.
+    if (fly && this.phone.matches) this.setPanel(true, false);
     if (fly && this.route.stops.length) this.view.fit(this.route.stops);
     this.renderSide();
     // A newly picked route's summary and stops are at the top of the tab.
