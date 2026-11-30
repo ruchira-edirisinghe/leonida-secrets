@@ -89,6 +89,9 @@ export class MapView {
     this.controls.maxPolarAngle = 1.25;
     this.controls.zoomToCursor = true;
     this.controls.addEventListener("change", () => { this.controlsMoved = true; });
+    // The user grabbed the map (drag, wheel or pinch) during a flight: stop the flight and hand over from here,
+    // instead of queueing their input and jumping when the flight ends.
+    this.controls.addEventListener("start", () => { this.tween = null; });
 
     this.labels = new LabelLayer(labelLayer, data.labels);
     // Labels are drawn on a canvas, which only uses a font once it has loaded: measure again when they're in.
