@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
 import type { Pin, WorldData } from "../types";
-import { PIN_H, toWorldX, toWorldZ } from "./coords";
+import { toWorldX, toWorldZ } from "./coords";
 import type { PinLayer } from "./pins";
 import { STATE } from "./pins";
 import type { ThemeName, World } from "./world";
@@ -44,6 +44,7 @@ export class MapView {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.prepend(this.renderer.domElement);
     layer.setDpr(this.renderer.getPixelRatio());
+    world.ground.setAnisotropy(this.renderer.capabilities.getMaxAnisotropy());
 
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 8000);
     this.scene.add(world.group, layer.halo, layer.points);
@@ -64,7 +65,7 @@ export class MapView {
       el.className = "map-label";
       el.textContent = l.name;
       labelLayer.append(el);
-      this.labelEls.push({ el, pos: new THREE.Vector3(toWorldX(l.x), PIN_H + 3, toWorldZ(l.y)) });
+      this.labelEls.push({ el, pos: new THREE.Vector3(toWorldX(l.x), 0, toWorldZ(l.y)) });
     }
 
     this.home(false);
@@ -158,6 +159,8 @@ export class MapView {
     fog.near = dist * 1.1;
     fog.far = dist * 3.2 + 400;
     this.layer.tick(t / 1000, dist);
+    this.camera.updateMatrixWorld();
+    this.world.ground.update(this.camera, this.host.clientHeight * this.renderer.getPixelRatio());
     this.renderer.render(this.scene, this.camera);
     this.placeLabels(dist);
     if (this.screenDirty) this.projectPins();

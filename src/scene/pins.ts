@@ -106,7 +106,7 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
   pins.forEach((p, i) => {
     const secret = p.kind === "secret";
     positions[i * 3] = toWorldX(p.x);
-    positions[i * 3 + 1] = PIN_H + (secret ? 0.6 : 0);
+    positions[i * 3 + 1] = PIN_H;
     positions[i * 3 + 2] = toWorldZ(p.y);
     const k = kinds[kindIndex.get(p.kind) ?? 0];
     tmp.set(k.colour).convertSRGBToLinear();

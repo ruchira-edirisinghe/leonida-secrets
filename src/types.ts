@@ -63,11 +63,7 @@ export type Ring = [number, number][];
 export type Polygon = Ring[];
 
 export interface WorldData {
-  land: Polygon[];
-  surface: Record<string, Polygon[]>;
   buildings: { rings: Polygon; h: number }[];
-  roads: Record<string, Ring[]>;
-  rails: Ring[];
   labels: { name: string; x: number; y: number }[];
   districts: { name: string; x: number; y: number }[];
 }
