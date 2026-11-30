@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Leonida Secrets · 3D map of GTA VI secrets and myths</title>
+    <meta name="description" content="A fan-made 3D map of every GTA VI location, secret, easter egg and myth in Leonida, with a status and a source for each." />
+    <meta name="theme-color" content="#231d3f" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff5e8a'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23231d3f'/%3E%3Ccircle cx='36' cy='28' r='4' fill='%23fff'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true"></span>
+          <span><b>Leonida Secrets</b><small>fan-made GTA VI map</small></span>
+        </div>
+        <div class="search">
+          <input id="search" type="search" placeholder="Search places, secrets, collectibles  ( / )" autocomplete="off" aria-label="Search the map" />
+          <div id="search-results" class="search-results" hidden></div>
+        </div>
+        <div class="top-actions">
+          <button id="mode" class="icon-btn text" type="button">2D</button>
+          <button id="theme" class="icon-btn" type="button"></button>
+          <button id="open-credits" class="btn ghost small" type="button">Credits</button>
+        </div>
+      </header>
+
+      <aside class="side" aria-label="Map panel">
+        <button id="sheet-toggle" class="sheet-handle" type="button" aria-label="Show or hide the panel"><span></span></button>
+        <nav class="tabs" role="tablist">
+          <button type="button" role="tab" data-tab="secrets">Secrets</button>
+          <button type="button" role="tab" data-tab="layers">Layers</button>
+          <button type="button" role="tab" data-tab="progress">Progress</button>
+        </nav>
+        <div id="side-body" class="side-body"></div>
+      </aside>
+
+      <main id="stage" class="stage">
+        <div id="labels" class="labels" aria-hidden="true"></div>
+        <div id="tip" class="tip" hidden></div>
+        <div class="map-ctl" role="group" aria-label="Map controls">
+          <button id="zoom-in" class="icon-btn" type="button" aria-label="Zoom in">+</button>
+          <button id="zoom-out" class="icon-btn" type="button" aria-label="Zoom out">−</button>
+          <button id="compass" class="icon-btn compass" type="button" aria-label="Face north"><span>N</span></button>
+          <button id="home" class="icon-btn" type="button" aria-label="Show all of Leonida">⌂</button>
+        </div>
+        <p class="attrib">Map data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a> (fbritoferreira), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Not affiliated with Rockstar Games</p>
+        <div id="loading" class="loading" role="status">Building Leonida…</div>
+      </main>
+
+      <section id="detail" class="detail" aria-labelledby="detail-title" hidden></section>
+
+      <dialog id="credits" class="credits" aria-label="Credits">
+        <form method="dialog" class="credits-head">
+          <h2>Credits & sources</h2>
+          <button class="icon-btn" aria-label="Close">✕</button>
+        </form>
+        <div class="credits-body"></div>
+      </dialog>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

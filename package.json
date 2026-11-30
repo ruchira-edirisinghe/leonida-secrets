@@ -1,0 +1,29 @@
+{
+  "name": "leonida-secrets",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A fan-made 3D map of GTA VI secrets, easter eggs, myths and every location, with credit to every source.",
+  "type": "module",
+  "scripts": {
+    "fetch-data": "node scripts/fetch-sources.mjs",
+    "data": "node scripts/build-data.mjs",
+    "dev": "vite --port 5181 --strictPort --host 127.0.0.1",
+    "build": "node scripts/build-data.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview --port 5182 --strictPort --host 127.0.0.1",
+    "test": "vitest run",
+    "check": "tsc --noEmit && vitest run"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

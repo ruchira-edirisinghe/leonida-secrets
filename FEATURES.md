@@ -1,0 +1,47 @@
+# Features
+
+What the other GTA VI maps offer, and where this one stands. Features are compared, not copied: no data, text or design is taken from maps without an open licence.
+
+## Done
+
+| Feature | Seen on other maps | Here |
+| --- | --- | --- |
+| Category layers with counts | Most maps | ✅ 50 categories in 5 groups |
+| Search | Most maps | ✅ Ranked, accent-insensitive, <kbd>/</kbd> shortcut |
+| Mark as found / progress | MapGenie-style maps | ✅ Per category and overall, hide found |
+| Export / import progress | Some | ✅ JSON progress file |
+| Notes on pins | leonida-map-marker | ✅ Saved in the browser |
+| Easter egg layer | gta6map.city, everyeasteregg, GTABase | ✅ Secrets & Myths with **status per secret** |
+| Sources for each pin | Rare | ✅ Dataset + licence + cited articles on every pin |
+| Myths and unplaced secrets | Rare | ✅ Listed separately, never given made-up coordinates |
+| Video proof per secret | Rare | ✅ YouTube embeds at a timestamp (add clips in `data/secrets.json`) |
+| Nearby radar | lociAI community map | ✅ Nearby pins with distance in metres |
+| Real-life counterparts | Open GTA 6 Map | ✅ Shown on place pins |
+| Share a pin | Most maps | ✅ `#pin=<id>` links |
+| 3D map | None found | ✅ Extruded land, buildings, roads, tilt and rotate |
+| 2D map | All | ✅ Top-down mode |
+| Day / night look | Open GTA 6 Map | ✅ Dusk and day themes |
+| Phone layout | Most maps | ✅ Bottom sheets |
+| Suggest a fix | Some | ✅ Prefilled GitHub issue per pin |
+
+## Planned
+
+| Feature | Notes |
+| --- | --- |
+| Second open dataset (gtadb.org, CC BY 4.0) | Needs conversion from in-game coordinates (−16384..16384) and de-duplication |
+| GTA6Maps dataset (CC BY 4.0) | Coordinates are 0–1 with no stated image; needs calibration points first |
+| Installable offline app (PWA) | Cache data and the app shell |
+| Route planner | Shortest order through selected collectibles |
+| Measure distance | Click two points, show metres |
+| Collectible card sets and 100% checklist | Group cards by set; completion requirements |
+| Community verification | Votes or "I saw it" reports; needs a small backend |
+| Accounts and sync | Optional; the progress file covers moving devices for now |
+| More languages | UI strings first, then secrets |
+| Terrain elevation | Leonida is mostly flat; add relief only from an openly licensed height source |
+| Landmark models | Simple low-poly models for well-known landmarks, made here |
+
+## Won't do
+
+- Copy pins, text or screenshots from maps that don't offer an open licence.
+- Host Rockstar map art, logos or in-game screenshots.
+- Post leaked or pre-release material.

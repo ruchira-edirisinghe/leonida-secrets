@@ -1,0 +1,37 @@
+// Every dataset this site imports. Only sources with an open licence that allows reuse are listed here.
+// Sites without one (MapGenie, IGN and others) are linked from the credits page but never copied.
+
+export const DATASETS = [
+  {
+    id: "open-gta6-map",
+    name: "Open GTA 6 Map",
+    author: "fbritoferreira and contributors",
+    repo: "https://github.com/fbritoferreira/gta6",
+    site: "https://fbritoferreira.github.io/gta6/",
+    licence: "CC BY 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+    credit: 'Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0',
+    // Pinned so a rebuild always gives the same data. Bump on purpose, then re-run `npm run fetch-data`.
+    commit: "a1eda8d82b21e452be02196f0f26a7b120d72d6d",
+    pinnedAt: "2026-11-30",
+    path: "public/data",
+    files: [
+      "locations.json",
+      "places.json",
+      "categories.json",
+      "land.json",
+      "surface.json",
+      "roads.json",
+      "rails.json",
+      "labels.json",
+      "districts.json",
+    ],
+    screenshotBase: "https://fbritoferreira.github.io/gta6/",
+    changes:
+      "Coordinates, names, descriptions and categories kept. Easter eggs regrouped into a Secrets layer. " +
+      "Coastline, surfaces, roads and railways simplified and extruded into a 3D scene. Building heights are estimates added here.",
+  },
+];
+
+export const rawUrl = (d, file) =>
+  `https://raw.githubusercontent.com/${d.repo.replace("https://github.com/", "")}/${d.commit}/${d.path}/${file}`;

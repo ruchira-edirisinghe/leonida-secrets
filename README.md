@@ -1,3 +1,76 @@
 # Leonida Secrets
 
-A fan-made 3D map of GTA VI secrets, easter eggs and myths.
+A fan-made **3D map of GTA VI**: every location, collectible and activity in Leonida, plus a **Secrets & Myths** layer where each easter egg says how sure we are and where the information came from.
+
+- **6,864 pins**: collectibles, activities, crimes, places and real-life counterparts.
+- **84 secrets, easter eggs and myths**, each with a status: *Verified in-game*, *Multiple sources*, *Single source*, *Myth or theory* or *Debunked*.
+- **A 3D Leonida** built in three.js from open coastline, surface, road, railway and building-footprint data. No Rockstar map art is used.
+- **Credit on every pin** and a full credits page. Only open-licensed data is imported.
+
+> Unofficial and fan-made. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
+
+## What you can do
+
+| | |
+| --- | --- |
+| **Explore in 3D or 2D** | Tilt, rotate and zoom over Leonida, or switch to a flat top-down map. Dusk and day themes. |
+| **Find secrets** | Filter by status, see which ones still have no published location, and jump to any of them. |
+| **Search everything** | Places, secrets and collectibles, ranked. Press <kbd>/</kbd> to search. |
+| **Toggle layers** | 50 categories in 5 groups, with counts. |
+| **Track progress** | Mark pins as found, hide found ones, see progress per category, and save or load a progress file. |
+| **Pin details** | How to find it, video proof, connected and nearby pins (with distance), real-life inspiration, your own notes, a share link, and every source. |
+
+See [FEATURES.md](FEATURES.md) for how this compares with other GTA VI maps and what's planned.
+
+## Where the data comes from
+
+| Source | Licence | Used for |
+| --- | --- | --- |
+| [Open GTA 6 Map](https://github.com/fbritoferreira/gta6) by fbritoferreira and contributors | CC BY 4.0 | Locations, places, categories, coastline, surfaces, building footprints, roads, railways, area names |
+| Articles and guides listed in [`data/references.json`](data/references.json) | Cited, not copied | Facts behind curated secrets, rewritten in our own words with a link back |
+
+The dataset is pinned to one commit in [`scripts/sources.mjs`](scripts/sources.mjs). Maps without an open licence (MapGenie/IGN, GTABase and others) are listed on the credits page but **never copied**. Giving credit doesn't make copying someone's database allowed; a licence does.
+
+Screenshots are not hosted here. Pins link to them on the source site.
+
+## Adding a secret or a clip
+
+Secrets live in [`data/secrets.json`](data/secrets.json):
+
+```jsonc
+{
+  "id": "ufo-abduction",
+  "title": "UFO abduction near the Starlet Motel",
+  "status": "multi",                     // verified | multi | single | myth | debunked
+  "summary": "In your own words.",
+  "how": "Optional: how to trigger it.",
+  "anchor": { "near": "safehouse-003" }, // { "pin": id } exact | { "near": id } beside a landmark | null unknown
+  "related": ["easter-egg-019"],
+  "refs": ["universe-magazine"],         // ids from data/references.json
+  "clips": [{ "youtube": "VIDEO_ID", "start": 42, "title": "…", "channel": "…" }]
+}
+```
+
+- Only add a clip you've watched. A clip that shows the secret in-game is what moves it to **verified**.
+- Positions come from dataset pins. Never guess coordinates: use `near` with a landmark, or `null`.
+- `npm run data` refuses to build if a reference, anchor or status is wrong.
+
+## Develop
+
+```bash
+npm install
+npm run fetch-data   # download the pinned open datasets into data-sources/
+npm run data         # build public/data/*.json
+npm run dev          # http://127.0.0.1:5181
+npm run check        # type-check + tests
+npm run build        # data + type-check + production build in dist/
+```
+
+Stack: Vite, TypeScript, three.js. No backend: progress and notes stay in the browser.
+
+## Licence
+
+- Code: [MIT](LICENSE).
+- Our own text in `data/secrets.json`: [CC BY 4.0](DATA-LICENSE.md).
+- Imported data keeps its own licence (CC BY 4.0, see [DATA-LICENSE.md](DATA-LICENSE.md)).
+- Grand Theft Auto, Leonida and related names are trademarks of Take-Two Interactive.
