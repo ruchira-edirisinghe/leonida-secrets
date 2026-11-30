@@ -245,6 +245,12 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
 .mb-text b { color: var(--ink); font-weight: 700; }
 .made-by > svg { width: 14px; height: 14px; color: var(--muted); transition: color 0.15s, transform 0.2s; }
 .made-by:hover > svg { color: var(--accent); transform: translate(2px, -2px); }
+.p-links { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.gh-link { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--ui-2);
+  color: var(--ink); font: 600 12px/1 var(--cond); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; transition: transform 0.2s cubic-bezier(.2,.8,.2,1), border-color 0.15s, box-shadow 0.2s; }
+.gh-link svg { width: 15px; height: 15px; flex: none; }
+.gh-link:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent-2) 60%, transparent); box-shadow: 0 10px 26px color-mix(in srgb, var(--accent-2) 18%, transparent); }
+@media (max-width: 360px) { .gh-link span { display: none; } }
 .foot-legal { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; text-wrap: pretty; }
 .foot-legal a, .attrib a { color: var(--ink); text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .foot-legal a:hover, .attrib a:hover { color: var(--accent); }
