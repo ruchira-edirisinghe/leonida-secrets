@@ -19,6 +19,9 @@ export function useIconSet(set: IconSet | null) {
   iconSet = set;
 }
 
+/** True when the map draws a local icon set instead of its own icons (named in the credits). */
+export const hasIconSet = () => iconSet !== null;
+
 /** A filled blip: the icon shape in the category colour, a dark outline and soft shadow, a light sheen on the top left. */
 function drawBlip(g: CanvasRenderingContext2D, path: string, colour: string, secret: boolean, cx: number, top: number) {
   const box = secret ? 36 : 30; // design size of the sprite in CSS pixels

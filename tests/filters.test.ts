@@ -10,6 +10,7 @@ const state = (over: Partial<FilterState> = {}): FilterState => ({
   kinds: new Set(["card", "secret"]),
   secretView: "all",
   hideFound: false,
+  hideUnnamed: false,
   found: new Set(),
   ...over,
 });
@@ -29,6 +30,13 @@ describe("pinVisible", () => {
     const found = new Set(["a"]);
     expect(pinVisible(pin("a"), state({ found }))).toBe(true);
     expect(pinVisible(pin("a"), state({ found, hideFound: true }))).toBe(false);
+  });
+
+  it("hides unnamed places when asked", () => {
+    const unnamed = { ...pin("u"), name: "Unnamed building (like Sorrento Tower)" };
+    expect(pinVisible(unnamed, state({}))).toBe(true);
+    expect(pinVisible(unnamed, state({ hideUnnamed: true }))).toBe(false);
+    expect(pinVisible(pin("a"), state({ hideUnnamed: true }))).toBe(true);
   });
 });
 

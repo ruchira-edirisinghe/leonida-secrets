@@ -1,7 +1,7 @@
-import { DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
-import { countByKind, nearby, pinVisible, searchPins, secretGroup, secretMatches, SECRET_GROUPS, SECRET_VIEWS, unitsToMetres, youtubeQuery, type FilterState, type SecretView } from "../filters";
+import { AUTHOR, DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
+import { countByKind, isUnnamed, nearby, pinVisible, searchPins, secretGroup, secretMatches, SECRET_GROUPS, SECRET_VIEWS, unitsToMetres, youtubeQuery, type FilterState, type SecretView } from "../filters";
 import type { PinLayer } from "../scene/pins";
-import { markerDataUrl } from "../scene/markers";
+import { hasIconSet, markerDataUrl } from "../scene/markers";
 import { STATE } from "../scene/pins";
 import type { MapView } from "../scene/view";
 import { exportProgress, importProgress, save, type Saved } from "../store";
@@ -44,6 +44,7 @@ export class App {
       kinds: new Set(saved.kinds ?? DEFAULT_KINDS),
       secretView: (SECRET_VIEWS as readonly string[]).includes(saved.secretView) ? (saved.secretView as SecretView) : "all",
       hideFound: saved.hideFound,
+      hideUnnamed: saved.hideUnnamed,
       found: new Set(saved.found),
     };
   }
@@ -56,6 +57,8 @@ export class App {
     this.applyStates();
     this.openFromHash();
     window.addEventListener("hashchange", () => this.openFromHash());
+    // First visit: the quick guide, unless a shared link opened a pin.
+    if (!this.saved.guideSeen && !this.selected) setTimeout(() => this.openGuide(), 700);
   }
 
   // ---------- persistence ----------
@@ -64,6 +67,7 @@ export class App {
     this.saved.kinds = [...this.filter.kinds];
     this.saved.secretView = this.filter.secretView;
     this.saved.hideFound = this.filter.hideFound;
+    this.saved.hideUnnamed = this.filter.hideUnnamed;
     save(this.saved);
   }
 
@@ -157,6 +161,8 @@ export class App {
     this.bindCompass();
 
     this.q("#open-credits").addEventListener("click", () => this.openCredits());
+    this.q("#open-guide").addEventListener("click", () => this.openGuide());
+    this.root.querySelectorAll("[data-open-credits]").forEach((b) => b.addEventListener("click", () => this.openCredits()));
     this.root.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) =>
       b.addEventListener("click", () => {
         this.tab = b.dataset.tab as Tab;
@@ -175,8 +181,6 @@ export class App {
     const watch = new MutationObserver(relayout);
     watch.observe(this.root, { attributes: true, attributeFilter: ["class"] });
     watch.observe(this.q("#detail"), { attributes: true, attributeFilter: ["hidden"] });
-    // The map's attribution line also sits under the panel, where the map controls can't cover it.
-    this.q(".p-foot").replaceChildren(...[...this.q(".attrib").childNodes].map((n) => n.cloneNode(true)));
   }
 
   /** Fold the panel away (wide screens) or lower the sheet to its header (phones). */
@@ -327,6 +331,12 @@ export class App {
     );
   }
 
+  /** One line of help at the top of a tab, with a link to the full guide. */
+  private tabHint(ic: Parameters<typeof icon>[0], text: string) {
+    return el("p", { class: "tab-hint" }, icon(ic), el("span", {}, text),
+      el("button", { type: "button", class: "link-btn", onclick: () => this.openGuide() }, "Guide"));
+  }
+
   /** A section with a pink header that folds open and shut. */
   private group(id: string, title: string, count: string, tools: HTMLElement[], body: HTMLElement[]) {
     const open = !this.closedGroups.has(id);
@@ -358,6 +368,7 @@ export class App {
     const trackable = present.filter((k) => k.pinnable && k.key !== "secret");
     let total = 0, found = 0;
     for (const k of trackable) { const c = counts.get(k.key)!; total += c.total; found += c.found; }
+    const unnamed = this.data.pins.filter(isUnnamed).length;
     const setKinds = (keys: string[], on: boolean) => {
       for (const k of keys) on ? this.filter.kinds.add(k) : this.filter.kinds.delete(k);
       this.refresh();
@@ -378,10 +389,12 @@ export class App {
 
     return el("div", { class: "tab" },
       this.progress("Collectibles & activities found", found, total),
+      this.tabHint("layers", "Tap a layer to show or hide it on the map. + lists every place in it."),
       el("div", { class: "toolbar" },
         el("button", { type: "button", class: "mini-btn", onclick: () => setKinds(present.map((k) => k.key), true) }, "Show all"),
         el("button", { type: "button", class: "mini-btn", onclick: () => setKinds(present.map((k) => k.key), false) }, "Hide all"),
         this.checkbox("hide-found", "Hide found", this.filter.hideFound, (on) => { this.filter.hideFound = on; this.persist(); this.applyStates(); }),
+        this.checkbox("hide-unnamed", `Hide unnamed (${unnamed.toLocaleString()})`, this.filter.hideUnnamed, (on) => { this.filter.hideUnnamed = on; this.persist(); this.applyStates(); }),
         this.checkbox("show-labels", "Place names", this.saved.labels, (on) => { this.saved.labels = on; this.view.showLabels = on; save(this.saved); }),
       ),
       ...groups.filter((x): x is HTMLElement => !!x),
@@ -432,7 +445,7 @@ export class App {
         list.append(el("li", {}, el("button", {
           type: "button", class: this.filter.found.has(p.id) ? "done" : "",
           onclick: () => {
-            if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.hideFound = false; this.filter.secretView = "all"; this.persist(); }
+            if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.hideFound = false; this.filter.secretView = "all"; if (isUnnamed(p)) this.filter.hideUnnamed = false; this.persist(); }
             this.select(p, true);
           },
         }, el("span", {}, label(p)), el("small", {}, p.area.split(", ")[0] ?? ""))));
@@ -504,6 +517,7 @@ export class App {
 
     return el("div", { class: "tab" },
       this.progress("Secrets & myths found", found, placed.length),
+      this.tabHint("sparkle", "Filter with the chips, then tap a secret to fly to it."),
       chips,
       !this.filter.kinds.has("secret") && el("button", { type: "button", class: "notice", onclick: () => { this.filter.kinds.add("secret"); this.refresh(); } }, "Secrets are hidden on the map. Show them"),
       ...(groups.length ? groups : [el("p", { class: "hint" }, view === "video" ? "No clips linked yet. Know one? Use “Suggest a fix” on a secret." : "Nothing here yet.")]),
@@ -549,7 +563,7 @@ export class App {
     const m = location.hash.match(/^#pin=(.+)$/);
     const p = m && this.pinById.get(decodeURIComponent(m[1]));
     if (p && p.id !== this.selected?.id) {
-      if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.secretView = "all"; this.filter.hideFound = false; }
+      if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.secretView = "all"; this.filter.hideFound = false; if (isUnnamed(p)) this.filter.hideUnnamed = false; }
       this.select(p, true);
     }
   }
@@ -631,8 +645,8 @@ export class App {
         ytSearch && clips.length ? link(ytSearch, "More videos on YouTube ↗", "ext") : false,
       ));
     }
-    if (p?.shot) parts.push(sec("Screenshot", link(p.shot, "View it on Open GTA 6 Map ↗", "ext")));
-    if (p?.page && p.photos) parts.push(sec("Photos", link(p.page, "In-game and real-life photos on GTA VI Landmarks ↗", "ext")));
+    if (p?.shot) parts.push(sec("Screenshot", this.sourceCard("link", "In-game screenshot", "Opens on Open GTA 6 Map", p.shot)));
+    if (p?.page && p.photos) parts.push(sec("Photos", this.sourceCard("place", "In-game and real-life photos", "Opens on GTA VI Landmarks", p.page)));
     // Connected & nearby
     const related = (info.related ?? []).map((id) => this.pinById.get(id)).filter((x): x is Pin => !!x);
     if (related.length) parts.push(sec("Connected", this.pinButtons(related)));
@@ -698,19 +712,33 @@ export class App {
     ));
   }
 
+  /** One source as a card: icon, title, a line of detail, and a licence badge or an outbound arrow. The whole card is the link. */
+  private sourceCard(kind: "data" | "article" | "link" | "place" | "position" | "site", title: string, sub: string, href?: string, badge?: string) {
+    const ICON = { data: "db", article: "article", link: "link", place: "pin", position: "pin", site: "globe" } as const;
+    const body: (HTMLElement | false)[] = [
+      el("span", { class: "src-ic" }, icon(ICON[kind])),
+      el("span", { class: "src-main" }, el("b", {}, title), sub ? el("small", {}, sub) : false),
+      badge ? el("span", { class: "src-badge" }, badge) : href ? el("span", { class: "src-go" }, icon("ext")) : false,
+    ];
+    const url = href && safeUrl(href);
+    return url
+      ? el("a", { class: `src src-${kind}`, href: url, target: "_blank", rel: "noopener noreferrer" }, ...body)
+      : el("div", { class: `src src-${kind}` }, ...body);
+  }
+
   private sourcesBlock(p: Pin | null, info: SecretInfo & { id: string }, title: string) {
     const items: HTMLElement[] = [];
     const ds = p?.src ? this.credits.datasets.find((d) => d.id === p.src) : null;
-    if (ds) items.push(el("li", {}, link(ds.repo, ds.name), ` by ${ds.author} · `, link(ds.licenceUrl, ds.licence)));
+    if (ds) items.push(this.sourceCard("data", ds.name, `Map data by ${ds.author}`, ds.repo, ds.licence));
     for (const r of info.refs ?? []) {
       const ref = this.refById.get(r);
-      if (ref) items.push(el("li", {}, link(ref.url, ref.title), ` · ${ref.author ? `${ref.author}, ` : ""}${ref.publisher}`));
+      if (ref) items.push(this.sourceCard("article", ref.title, [ref.publisher, ref.author].filter(Boolean).join(" · "), ref.url));
     }
-    for (const u of p?.links ?? []) if (safeUrl(u)) items.push(el("li", {}, link(u, hostOf(u))));
-    if (p?.page) items.push(el("li", {}, link(p.page, "This place on GTA VI Landmarks")));
+    for (const u of p?.links ?? []) if (safeUrl(u)) items.push(this.sourceCard("link", hostOf(u), "Linked by the map data", u));
+    if (p?.page) items.push(this.sourceCard("place", "This place on GTA VI Landmarks", "Photos, notes and the exact in-game address", p.page));
     if (p?.near) {
       const nearSrc = this.credits.datasets.find((d) => d.id === this.pinById.get(p.near!.id)?.src)?.name ?? "the map data";
-      items.push(el("li", {}, `Position: next to “${p.near.name}” from ${nearSrc}`));
+      items.push(this.sourceCard("position", `Placed next to “${p.near.name}”`, `The report names no exact spot, so the pin uses that place from ${nearSrc}.`));
     }
 
     const issue = REPO_URL
@@ -718,42 +746,193 @@ export class App {
       : "";
     return el("section", { class: "d-sec d-sources" },
       el("h3", {}, "Sources"),
-      el("ul", {}, ...items),
-      issue && link(issue, "Suggest a fix or add a clip ↗", "ext"),
+      items.length ? el("ul", { class: "src-list" }, ...items.map((i) => el("li", {}, i))) : el("p", { class: "muted" }, "No source listed yet."),
+      issue && el("a", { class: "src-fix", href: issue, target: "_blank", rel: "noopener noreferrer" },
+        icon("edit"),
+        el("span", {}, el("b", {}, "Spotted a mistake or have a clip?"), el("small", {}, "Suggest a fix on GitHub")),
+        icon("ext"),
+      ),
     );
+  }
+
+  // ---------- dialogs ----------
+  /** Dialogs fade and rise in, and fade out on close (Escape, the close button or a click on the dimmed backdrop). */
+  private bindModal(dlg: HTMLDialogElement) {
+    dlg.addEventListener("cancel", (e) => { e.preventDefault(); this.closeModal(dlg); });
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg || (e.target as HTMLElement).closest("[data-close]")) this.closeModal(dlg);
+    });
+  }
+
+  private openModal(dlg: HTMLDialogElement) {
+    dlg.classList.remove("closing");
+    if (!dlg.open) dlg.showModal();
+    const body = dlg.querySelector<HTMLElement>(".m-body");
+    if (body) body.scrollTop = 0;
+    // Start on the main action (or the content), not on the close button.
+    dlg.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true }) ?? body?.focus({ preventScroll: true });
+  }
+
+  private closeModal(dlg: HTMLDialogElement) {
+    if (!dlg.open || dlg.classList.contains("closing")) return;
+    const done = () => { dlg.classList.remove("closing"); dlg.close(); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+    dlg.classList.add("closing");
+    dlg.addEventListener("animationend", done, { once: true });
+    setTimeout(() => dlg.classList.contains("closing") && done(), 400);
+  }
+
+  /** Jump chips over a dialog's sections; the chip for the section in view lights up. */
+  private sectionNav(dlg: HTMLDialogElement, sections: { id: string; label: string }[]) {
+    const body = dlg.querySelector<HTMLElement>(".m-body")!;
+    const chips = sections.map((s) => el("button", {
+      type: "button", class: "m-chip",
+      onclick: () => body.querySelector(`#${s.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    }, s.label));
+    dlg.querySelector(".m-nav")!.replaceChildren(...chips);
+    const mark = () => {
+      let on = 0;
+      sections.forEach((s, i) => {
+        const sec = body.querySelector<HTMLElement>(`#${s.id}`);
+        if (sec && sec.offsetTop - body.offsetTop <= body.scrollTop + 48) on = i;
+      });
+      if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) on = sections.length - 1;
+      chips.forEach((c, i) => c.setAttribute("aria-current", String(i === on)));
+    };
+    body.onscroll = mark;
+    mark();
+  }
+
+  // ---------- quick guide ----------
+  private openGuide() {
+    const dlg = this.q<HTMLDialogElement>("#guide");
+    if (!dlg.dataset.bound) {
+      this.bindModal(dlg);
+      dlg.addEventListener("close", () => { if (!this.saved.guideSeen) { this.saved.guideSeen = true; save(this.saved); } });
+      dlg.dataset.bound = "1";
+    }
+    const touch = matchMedia("(pointer: coarse)").matches;
+    const k = (key: string) => el("kbd", { class: "g-key" }, key);
+    const row = (keys: HTMLElement[], text: string | (HTMLElement | string)[]) =>
+      el("li", { class: "g-row" }, el("span", { class: "g-keys" }, ...keys), el("span", {}, ...(Array.isArray(text) ? text : [text])));
+    const step = (n: number, ic: Parameters<typeof icon>[0], title: string, rows: HTMLElement[], note?: string) =>
+      el("li", { class: "g-step" },
+        el("div", { class: "g-head" }, el("span", { class: "g-n" }, String(n)), el("h3", {}, title), el("span", { class: "g-ic" }, icon(ic))),
+        el("ul", { class: "g-rows" }, ...rows),
+        note ? el("p", { class: "hint" }, note) : false,
+      );
+    const dots = STATUS_ORDER.map((st) => el("span", { class: "g-dot" }, el("span", { class: `dot st-${st}` }), STATUS_LABEL[st]));
+
+    dlg.querySelector(".m-body")!.replaceChildren(
+      el("ol", { class: "g-steps" },
+        step(1, "hand", "Move around", touch
+          ? [row([k("Drag")], "Slide the map"), row([k("Pinch")], "Zoom in and out"), row([k("Two fingers")], "Drag to turn and tilt"), row([k("Compass")], "Tap to face north")]
+          : [row([k("Drag")], "Slide the map"), row([k("Scroll")], "Zoom in and out"), row([k("Right-drag")], "Turn and tilt (3D)"), row([k("Compass")], "Click to face north, drag to turn")],
+          "2D / 3D and Day / Night sit at the bottom right."),
+        step(2, "layers", "Choose what's on the map", [
+          row([k("Map tab")], "Every kind of place is a row. Tap a row to show or hide it."),
+          row([k("+")], "Lists every place in that layer. Tap one to fly there."),
+          row([k("Show all"), k("Hide all")], "Switch every layer at once."),
+          row([k("Hide found")], "Hides the places you've ticked off."),
+          row([k("Hide unnamed")], "Hides buildings and places the map data has no name for."),
+        ]),
+        step(3, "sparkle", "Hunt secrets", [
+          row([k("Secrets tab")], "Easter eggs, mysteries and myths, grouped by theme."),
+          row([k("Chips")], "Filter: on the map, with video, confirmed, myths."),
+          el("li", { class: "g-row g-legend" }, el("span", { class: "g-keys" }, k("Dots")), el("span", { class: "g-dots" }, ...dots)),
+        ]),
+        step(4, "pin", "Open a pin", [
+          row([k(touch ? "Tap" : "Click")], "Any icon opens its card: where, what, videos and sources."),
+          row([k("F")], "Mark it as found"),
+          row([k("M")], "Fly back to it"),
+          row([k("C")], "Copy a link to share"),
+        ], "Found places and notes stay in this browser. Save progress (Map tab) moves them to another device."),
+      ),
+      el("p", { class: "g-tip" }, icon("search"), el("span", {}, "Looking for something? Press ", k("/"), " or use the search box to find any place, secret or collectible.")),
+    );
+    dlg.querySelector(".m-foot")!.replaceChildren(
+      el("span", {}, "Fan-made map of GTA VI's Leonida."),
+      el("button", { type: "button", class: "btn", "data-close": "", "data-autofocus": "" }, "Got it, show me the map"),
+    );
+    this.openModal(dlg);
   }
 
   // ---------- credits ----------
   private openCredits() {
     const dlg = this.q<HTMLDialogElement>("#credits");
+    if (!dlg.dataset.bound) { this.bindModal(dlg); dlg.dataset.bound = "1"; }
     const c = this.credits;
-    dlg.querySelector(".credits-body")!.replaceChildren(
-      el("p", {}, "This map only copies data whose licence allows it, and credits every source. Text for secrets is written here; facts link back to where they were reported."),
-      el("h3", {}, "Map data"),
-      ...c.datasets.map((d) => el("div", { class: "credit" },
-        el("b", {}, link(d.repo, d.name)), ` by ${d.author}. `, link(d.licenceUrl, d.licence), `. ${d.pins.toLocaleString()} pins.`,
-        el("br"), el("small", {}, `Pinned to commit `, link(`${d.repo}/tree/${d.commit}`, d.commit.slice(0, 7)), `. Changes: ${d.changes}`),
-      )),
-      el("h3", {}, "Map tiles"),
-      el("div", { class: "credit" },
-        el("b", {}, link(c.tiles.site, c.tiles.name)), ` by ${c.tiles.author}. `, link(c.tiles.licenceUrl, c.tiles.licence),
-        `. The 3D ground, and the ${c.tiles.buildings.toLocaleString()} building footprints traced from it.`,
-        el("br"), el("small", {}, `Pinned to commit `, link(`${c.tiles.repo}/tree/${c.tiles.commit}`, c.tiles.commit.slice(0, 7)), `. Changes: ${c.tiles.changes} Building heights are estimates.`),
+    const pins = c.datasets.reduce((n, d) => n + d.pins, 0);
+
+    const section = (id: string, title: string, ic: Parameters<typeof icon>[0], intro: string, ...body: (HTMLElement | false)[]) =>
+      el("section", { class: "m-sec", id: `cr-${id}` }, el("h3", {}, icon(ic), title), intro ? el("p", { class: "hint" }, intro) : false, ...body);
+    const changes = (repo: string, commit: string, text: string) => el("details", { class: "cr-more" },
+      el("summary", {}, "What was changed"),
+      el("p", {}, text),
+      el("p", {}, "Pinned to commit ", link(`${repo}/tree/${commit}`, commit.slice(0, 7), "mono"), "."));
+    const card = (cls: string, ic: Parameters<typeof icon>[0], name: string, href: string, author: string, licence: string, licenceUrl: string, stat: string, more: HTMLElement) =>
+      el("article", { class: `cr-card ${cls}` },
+        el("div", { class: "cr-top" },
+          el("span", { class: "src-ic" }, icon(ic)),
+          el("div", { class: "cr-name" }, link(href, name), el("small", {}, `by ${author}`)),
+          link(licenceUrl, licence, "src-badge"),
+        ),
+        el("p", { class: "cr-stat" }, stat),
+        more,
+      );
+    const stat = (n: number, text: string) => el("div", { class: "cr-stat-tile" }, el("b", {}, n.toLocaleString()), el("span", {}, text));
+    const sw = (name: string, note: string, href: string) => el("li", {}, el("a", { href, target: "_blank", rel: "noopener noreferrer" }, name, el("small", {}, note)));
+
+    const sections = [
+      { id: "cr-data", label: "Map data" },
+      { id: "cr-tiles", label: "Map tiles" },
+      { id: "cr-articles", label: "Articles" },
+      { id: "cr-maps", label: "Other maps" },
+      { id: "cr-software", label: "Software" },
+      { id: "cr-legal", label: "Disclaimer" },
+    ];
+    dlg.querySelector(".m-body")!.replaceChildren(
+      el("div", { class: "cr-stats" },
+        stat(pins, "pins from open map data"),
+        stat(c.tiles.buildings, "buildings traced from the map tiles"),
+        stat(c.references.length, "articles and guides cited"),
       ),
-      el("h3", {}, "Articles and guides cited for secrets"),
-      el("ul", { class: "ref-list" }, ...c.references.map((r) => el("li", {}, link(r.url, r.title), ` · ${r.author ? `${r.author}, ` : ""}${r.publisher} · cited ${r.cited}×`))),
-      el("h3", {}, "Other GTA VI maps"),
-      el("p", { class: "hint" }, "Listed so you can compare. Nothing is copied from maps that don't offer an open licence."),
-      el("ul", { class: "ref-list" }, ...c.sites.map((s) => el("li", {}, link(s.url, s.name), ` · ${s.licence} · ${s.imported ? "imported" : "not copied"}. ${s.note}`))),
-      el("h3", {}, "Software"),
-      el("p", {}, link("https://threejs.org", "three.js"), " (MIT) renders the 3D map. Marker icons are drawn from ", link("https://tabler.io/icons", "Tabler Icons"), " (MIT). Text is set in ", link("https://fonts.google.com/specimen/Barlow", "Barlow"), " (SIL Open Font License); titles use Pricedown by Typodermic when it's installed on your device."),
-      el("h3", {}, "Disclaimer"),
-      el("p", { class: "hint" }, "Fan-made and unofficial. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related names are trademarks of Take-Two Interactive. ",
-        this.hasLogo
-          ? "The Grand Theft Auto VI logo shown on this copy is their trademark too, used only to name the game. No Rockstar map art or in-game screenshots are hosted here; screenshots open on their source site."
-          : "No Rockstar map art, logos or in-game screenshots are hosted here; screenshots open on their source site."),
-      el("p", { class: "hint" }, `Map data pinned on ${c.dataPinnedAt}.`),
+      section("data", "Map data", "db", "Places, collectibles and activities, copied only because their licences allow it.",
+        el("div", { class: "cr-grid" }, ...c.datasets.map((d) =>
+          card("src-data", "db", d.name, d.repo, d.author, d.licence, d.licenceUrl, `${d.pins.toLocaleString()} pins`, changes(d.repo, d.commit, d.changes))))),
+      section("tiles", "Map tiles", "tiles", "The ground you fly over, in 2D and 3D.",
+        el("div", { class: "cr-grid" },
+          card("src-place", "tiles", c.tiles.name, c.tiles.site, c.tiles.author, c.tiles.licence, c.tiles.licenceUrl, `${c.tiles.buildings.toLocaleString()} buildings traced`,
+            changes(c.tiles.repo, c.tiles.commit, `${c.tiles.changes} Building heights are estimates.`)))),
+      section("articles", "Articles & guides", "article", "Where each secret was reported. Secret descriptions are written here and link back to these.",
+        el("ul", { class: "src-list" }, ...c.references.map((r) =>
+          el("li", {}, this.sourceCard("article", r.title, [r.publisher, r.author].filter(Boolean).join(" · "), r.url, `cited ${r.cited}×`))))),
+      section("maps", "Other GTA VI maps", "globe", "Listed so you can compare. Nothing is copied from maps that don't offer an open licence.",
+        el("ul", { class: "src-list" }, ...c.sites.map((s) =>
+          el("li", {}, this.sourceCard("site", s.name, `${s.licence} · ${s.note}`, s.url, s.imported ? "Imported" : "Linked only"))))),
+      section("software", "Software & fonts", "code", "",
+        el("ul", { class: "cr-chips" },
+          sw("three.js", "MIT · renders the map", "https://threejs.org"),
+          sw("Tabler Icons", "MIT · interface icons", "https://tabler.io/icons"),
+          sw("Barlow", "SIL OFL · text", "https://fonts.google.com/specimen/Barlow"),
+          sw("Pricedown", "Typodermic · titles, if installed on your device", "https://typodermicfonts.com/pricedown/"),
+        ),
+        hasIconSet() && el("p", { class: "hint" }, "Map icons on this copy are a local copy of ", link("https://gta6map.city", "gta6map.city"), "'s, which follow the in-game blips. They aren't published with the site."),
+      ),
+      section("legal", "Disclaimer", "shield", "",
+        el("div", { class: "cr-legal" },
+          el("p", {}, el("b", {}, "Fan-made and unofficial. "), "Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related names are trademarks of Take-Two Interactive."),
+          el("p", {}, this.hasLogo
+            ? "The Grand Theft Auto VI logo shown on this copy is their trademark too, used only to name the game. No Rockstar map art or in-game screenshots are hosted here; screenshots open on their source site."
+            : "No Rockstar map art, logos or in-game screenshots are hosted here; screenshots open on their source site."),
+        ),
+      ),
     );
-    dlg.showModal();
+    dlg.querySelector(".m-foot")!.replaceChildren(
+      el("span", {}, `Map data pinned on ${c.dataPinnedAt}`),
+      el("a", { class: "mb-inline", href: AUTHOR.url, target: "_blank", rel: "noopener" }, "Made by ", el("b", {}, AUTHOR.name), icon("ext")),
+    );
+    this.openModal(dlg);
+    this.sectionNav(dlg, sections);
   }
 }

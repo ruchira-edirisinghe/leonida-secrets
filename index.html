@@ -20,6 +20,7 @@
             <span class="p-titles"><span class="p-title">Leonida Secrets</span><span class="p-sub">Secrets &amp; myths map</span></span>
           </a>
           <div class="p-tools">
+            <button id="open-guide" class="p-icon" type="button" aria-label="How to use the map" title="How to use the map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
             <button id="open-credits" class="p-icon" type="button" aria-label="Credits and sources" title="Credits and sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></button>
             <button id="panel-toggle" class="p-icon" type="button" aria-controls="panel" aria-expanded="true" aria-label="Hide the panel" title="Hide the panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
           </div>
@@ -34,7 +35,20 @@
           <div id="search-results" class="search-results" hidden></div>
         </div>
         <div id="side-body" class="side-body" role="tabpanel"></div>
-        <p class="p-foot"></p>
+        <footer class="p-foot">
+          <div class="p-links">
+          <a class="made-by" href="https://ruchiraedirisinghe.vercel.app" target="_blank" rel="noopener">
+            <img class="mb-photo" src="/img/author.webp" alt="" width="28" height="28" loading="lazy" decoding="async" />
+            <span class="mb-text">Made by <b>Ruchira Edirisinghe</b></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+          </a>
+          <a class="gh-link" href="https://github.com/ruchira-edirisinghe" target="_blank" rel="noopener" title="Ruchira Edirisinghe on GitHub">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+            <span>GitHub</span>
+          </a>
+          </div>
+          <p class="foot-legal">Map and data by <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">gtadb.org</a> &amp; <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Fan-made, not affiliated with Rockstar Games. <button type="button" class="foot-link" data-open-credits>All credits</button></p>
+        </footer>
       </aside>
       <button id="panel-open" class="panel-open" type="button" aria-controls="panel" aria-label="Show the panel" data-covers-map hidden>
         <img class="po-logo" alt="" width="42" height="32" hidden />
@@ -47,21 +61,21 @@
         <div class="map-ctl" role="group" aria-label="Map controls" data-covers-map>
           <div class="map-pills" data-covers-map>
             <div class="seg" role="group" aria-label="View">
-              <button id="mode-2d" type="button" aria-pressed="false">2D</button>
-              <button id="mode-3d" type="button" aria-pressed="true">3D</button>
+              <button id="mode-2d" type="button" aria-pressed="false" title="Flat, north-up map">2D</button>
+              <button id="mode-3d" type="button" aria-pressed="true" title="Tilted view with buildings">3D</button>
             </div>
             <div class="seg" role="group" aria-label="Time of day">
-              <button id="time-day" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M3 12h1m8-9v1m8 8h1m-9 8v1M5.6 5.6l.7.7m12.1-.7-.7.7m0 11.4.7.7m-12.1-.7-.7.7"/></svg><span>Day</span></button>
-              <button id="time-night" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/></svg><span>Night</span></button>
+              <button id="time-day" type="button" aria-pressed="true" title="Daytime map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M3 12h1m8-9v1m8 8h1m-9 8v1M5.6 5.6l.7.7m12.1-.7-.7.7m0 11.4.7.7m-12.1-.7-.7.7"/></svg><span>Day</span></button>
+              <button id="time-night" type="button" aria-pressed="false" title="Night map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/></svg><span>Night</span></button>
             </div>
           </div>
           <div class="ctl-col">
             <div class="ctl-stack">
-              <button id="zoom-in" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-              <button id="zoom-out" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
-              <button id="home" type="button" aria-label="Show all of Leonida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+              <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+              <button id="home" type="button" aria-label="Show all of Leonida" title="Show all of Leonida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="2.5"/></svg></button>
             </div>
-            <button id="compass" class="compass" type="button" aria-label="Compass: click to face north, drag to turn the map">
+            <button id="compass" class="compass" type="button" aria-label="Compass: click to face north, drag to turn the map" title="Click to face north, drag to turn the map">
               <svg viewBox="0 0 100 100" aria-hidden="true">
                 <defs>
                   <linearGradient id="cmp-sunset" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa0"/><stop offset=".6" stop-color="#ff7a59"/><stop offset="1" stop-color="#ffb03d"/></linearGradient>
@@ -75,18 +89,38 @@
             <div class="compass-read" id="compass-read" aria-live="off">N 0°<span class="tilt">3D</span></div>
           </div>
         </div>
-        <p class="attrib" data-covers-map>Map tiles: <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">GTA VI Map Tiles</a> (gtadb.org) · Data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Not affiliated with Rockstar Games</p>
+        <p class="attrib" data-covers-map><span>Map and data by <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">gtadb.org</a> &amp; <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</span> <span class="attrib-fan">Fan-made, not affiliated with Rockstar Games.</span> <button type="button" class="foot-link" data-open-credits>Credits</button></p>
         <div id="loading" class="loading" role="status">Loading the map…</div>
       </main>
 
       <section id="detail" class="detail" aria-labelledby="detail-title" data-covers-map hidden></section>
 
-      <dialog id="credits" class="credits" aria-label="Credits">
-        <form method="dialog" class="credits-head">
-          <h2>Credits & sources</h2>
-          <button class="icon-btn" aria-label="Close">✕</button>
-        </form>
-        <div class="credits-body"></div>
+      <dialog id="guide" class="modal guide" aria-labelledby="guide-title">
+        <header class="m-head">
+          <div class="m-titles">
+            <span class="m-kicker">Quick guide</span>
+            <h2 id="guide-title">How to use the map</h2>
+            <p class="m-lede">Four things to know, then you're off. Open this again any time with the <b>?</b> button at the top of the panel.</p>
+          </div>
+          <button type="button" class="m-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </header>
+        <nav class="m-nav" aria-label="Sections"></nav>
+        <div class="m-body" tabindex="-1"></div>
+        <footer class="m-foot"></footer>
+      </dialog>
+
+      <dialog id="credits" class="modal credits" aria-labelledby="credits-title">
+        <header class="m-head">
+          <div class="m-titles">
+            <span class="m-kicker">Leonida Secrets</span>
+            <h2 id="credits-title">Credits &amp; sources</h2>
+            <p class="m-lede">Built only on open data. Every pin, tile and fact is credited to the people who made it.</p>
+          </div>
+          <button type="button" class="m-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </header>
+        <nav class="m-nav" aria-label="Sections"></nav>
+        <div class="m-body" tabindex="-1"></div>
+        <footer class="m-foot"></footer>
       </dialog>
     </div>
     <script type="module" src="/src/main.ts"></script>
