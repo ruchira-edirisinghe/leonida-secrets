@@ -31,9 +31,9 @@ uniform float uTime;
 varying vec3 vColor;
 varying float vState;
 void main() {
-  // The halo pulses around the badge, which sits in the upper part of the sprite.
+  // The halo pulses out from the marker, which is centred on the spot.
   vec2 p = gl_PointCoord * 2.0 - 1.0;
-  float r = length(vec2(p.x, p.y + 0.11));
+  float r = length(p);
   float t = fract(uTime * 0.6);
   float ring = smoothstep(0.08, 0.0, abs(r - mix(0.35, 1.0, t))) * (1.0 - t);
   if (ring < 0.01) discard;
@@ -74,7 +74,7 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
     tmp.set(k.colour).convertSRGBToLinear();
     colors.set([tmp.r, tmp.g, tmp.b], i * 3);
     icons[i] = kindIndex.get(p.kind) ?? 0;
-    sizes[i] = secret ? 40 : 30;
+    sizes[i] = secret ? 38 : 30;
   });
 
   const geo = new THREE.BufferGeometry();
@@ -88,7 +88,7 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
 
   const uniforms = {
     uAtlas: { value: makeMarkerAtlas(kinds) }, uDpr: { value: 1 }, uScale: { value: 1 }, uTime: { value: 0 },
-    uViewH: { value: 800 }, uLift: { value: 1 },
+    uViewH: { value: 800 }, uLift: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: MARKER_FRAG, uniforms, transparent: true, depthTest: false, depthWrite: false });
   const points = new THREE.Points(geo, mat);
@@ -103,9 +103,8 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
   haloGeo.setAttribute("aIcon", geo.getAttribute("aIcon"));
   haloGeo.setAttribute("aState", stateAttr);
   haloGeo.setAttribute("aSize", new THREE.BufferAttribute(haloSizes, 1));
-  // The halo is a bigger sprite, so it is lifted to sit around the badge, not by its own half size.
-  // Badge centre: 0.61 of a 40 px secret marker above the spot; the halo ring is drawn 0.11 of its half size above its centre.
-  const haloUniforms = { ...uniforms, uLift: { value: (0.61 * 40 - 0.11 * 42) / 42 } };
+  // Markers are centred on their spot, so the halo is too.
+  const haloUniforms = { ...uniforms, uLift: { value: 0 } };
   const haloMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HALO_FRAG, uniforms: haloUniforms, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
   const halo = new THREE.Points(haloGeo, haloMat);
   halo.renderOrder = 9;
@@ -130,10 +129,9 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
     setViewport(h) {
       uniforms.uViewH.value = h * uniforms.uDpr.value;
     },
-    lift(i) {
-      const s = state[i] > 1.5 ? sizes[i] * Math.max(uniforms.uScale.value, 0.9) * 1.45 : sizes[i] * uniforms.uScale.value;
-      // The badge centre sits at 0.22 of the half-height above the sprite centre, which is half a size above the spot.
-      return s * 0.5 + s * 0.5 * 0.22;
+    lift() {
+      // Markers are drawn centred on their spot.
+      return 0;
     },
   };
 }
