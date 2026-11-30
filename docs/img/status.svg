@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 64" width="860" height="64" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="600">
+  <rect width="860" height="64" rx="16" fill="#1b1030"/>
+  <g transform="translate(20 20)">
+    <rect width="168" height="24" rx="12" fill="#3ee0a522" stroke="#3ee0a5"/><circle cx="16" cy="12" r="5" fill="#3ee0a5"/><text x="28" y="17" fill="#fbf3ff">Verified in-game</text>
+    <rect x="180" width="168" height="24" rx="12" fill="#5cc8ff22" stroke="#5cc8ff"/><circle cx="196" cy="12" r="5" fill="#5cc8ff"/><text x="208" y="17" fill="#fbf3ff">Multiple sources</text>
+    <rect x="360" width="146" height="24" rx="12" fill="#ffc56222" stroke="#ffc562"/><circle cx="376" cy="12" r="5" fill="#ffc562"/><text x="388" y="17" fill="#fbf3ff">Single source</text>
+    <rect x="518" width="154" height="24" rx="12" fill="#c79bff22" stroke="#c79bff"/><circle cx="534" cy="12" r="5" fill="#c79bff"/><text x="546" y="17" fill="#fbf3ff">Myth or theory</text>
+    <rect x="684" width="136" height="24" rx="12" fill="#9a93ad22" stroke="#9a93ad"/><circle cx="700" cy="12" r="5" fill="#9a93ad"/><text x="712" y="17" fill="#fbf3ff">Debunked</text>
+  </g>
+</svg>
