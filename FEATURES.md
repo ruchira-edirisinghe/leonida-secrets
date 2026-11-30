@@ -6,7 +6,7 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 
 | Feature | Seen on other maps | Here |
 | --- | --- | --- |
-| Category layers with counts | Most maps | ✅ 50 categories in 5 groups |
+| Category layers with counts | Most maps | ✅ 50 categories in 5 groups; + lists every pin in a layer |
 | Search | Most maps | ✅ Ranked, accent-insensitive, <kbd>/</kbd> shortcut |
 | Mark as found / progress | MapGenie-style maps | ✅ Per category and overall, hide found |
 | Export / import progress | Some | ✅ JSON progress file |
@@ -24,6 +24,7 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Category marker icons | All | ✅ Original badge markers with line icons (Tabler, MIT), one per category |
 | Rich pin card | gta6map.city | ✅ Click-to-play clip, tags, sections, keyboard shortcuts (F found, M map, C copy) |
 | Compass | Most 3D maps | ✅ Turning rose with bearing and tilt readout; click for north, drag to turn |
+| Floating side panel | gta6map.city | ✅ Map and Secrets tabs, progress rows, quick views, secrets grouped by theme, folds away |
 | Phone layout | Most maps | ✅ Bottom sheets |
 | Suggest a fix | Some | ✅ Prefilled GitHub issue per pin |
 
