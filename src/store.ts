@@ -8,6 +8,7 @@ export interface Saved {
   secretView: string;
   hideFound: boolean;
   mode: "3d" | "2d";
+  time: "day" | "night";
   labels: boolean;
   /** The left panel is folded away (desktop) or the sheet is down (phones). */
   panelCollapsed: boolean;
@@ -20,6 +21,7 @@ const DEFAULTS: Saved = {
   secretView: "all",
   hideFound: false,
   mode: "3d",
+  time: "day",
   labels: true,
   panelCollapsed: false,
 };

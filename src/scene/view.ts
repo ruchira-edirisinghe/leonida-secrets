@@ -5,7 +5,7 @@ import { toWorldX, toWorldZ } from "./coords";
 import { LabelLayer } from "./labels";
 import type { PinLayer } from "./pins";
 import { STATE } from "./pins";
-import type { World } from "./world";
+import type { MapTime, World } from "./world";
 
 export interface ViewEvents {
   onSelect(pin: Pin | null): void;
@@ -31,6 +31,7 @@ export class MapView {
   private screenDirty = true;
   private hoverIdx = -1;
   private v = new THREE.Vector3();
+  private lastFrame = 0;
   get showLabels() { return this.labelsOn; }
   set showLabels(on: boolean) { this.labelsOn = on; this.labelsDirty = true; }
 
@@ -53,9 +54,9 @@ export class MapView {
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 8000);
     this.scene.add(world.group, layer.halo, layer.points);
     // The sky and the haze are the sea colour of the tiles (read once the base tiles load), so the map has no edge.
-    this.scene.background = world.ground.ocean;
-    this.scene.fog = new THREE.Fog(world.ground.ocean, 600, 2000);
-    (this.scene.fog as THREE.Fog).color = world.ground.ocean;
+    this.scene.background = world.sky;
+    this.scene.fog = new THREE.Fog(world.sky, 600, 2000);
+    (this.scene.fog as THREE.Fog).color = world.sky;
 
     this.controls = new MapControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -83,6 +84,11 @@ export class MapView {
     const target = new THREE.Vector3(0, 0, 10);
     const dist = 620;
     this.goTo(target, dist, animate);
+  }
+
+  /** Day or night map; it fades between the two. */
+  setTime(t: MapTime) {
+    this.world.setTime(t);
   }
 
   /** 3D: tilted, with buildings. 2D: a flat, north-up map like a paper map, without buildings. */
@@ -159,6 +165,8 @@ export class MapView {
   }
 
   private frame(t: number) {
+    this.world.update(this.lastFrame ? (t - this.lastFrame) / 1000 : 0);
+    this.lastFrame = t;
     if (this.tween) {
       const k = Math.min(1, (performance.now() - this.tween.t0) / this.tween.dur);
       const e = ease(k);

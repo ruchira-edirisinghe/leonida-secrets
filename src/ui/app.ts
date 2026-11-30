@@ -139,6 +139,18 @@ export class App {
     m3.addEventListener("click", () => setMode("3d"));
     setMode(this.saved.mode);
 
+    const tDay = this.q<HTMLButtonElement>("#time-day"), tNight = this.q<HTMLButtonElement>("#time-night");
+    const setTime = (t: "day" | "night") => {
+      this.saved.time = t;
+      tDay.setAttribute("aria-pressed", String(t === "day"));
+      tNight.setAttribute("aria-pressed", String(t === "night"));
+      this.view.setTime(t);
+      save(this.saved);
+    };
+    tDay.addEventListener("click", () => setTime("day"));
+    tNight.addEventListener("click", () => setTime("night"));
+    setTime(this.saved.time === "night" ? "night" : "day");
+
     this.q("#zoom-in").addEventListener("click", () => this.view.zoom(0.6));
     this.q("#zoom-out").addEventListener("click", () => this.view.zoom(1.6));
     this.q("#home").addEventListener("click", () => this.view.home());

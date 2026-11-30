@@ -32,6 +32,57 @@ interface Entry {
   used: number;
 }
 
+/** 0 = day, 1 = night. One uniform shared by every tile material, so the whole map changes together. */
+export const NIGHT = { value: 0 };
+
+/**
+ * Night grade of the day tiles, in sRGB: the sea goes near-black navy, land a lighter slate blue; bright, grey pixels (roads, plazas, pale roofs)
+ * light up warm like street lights. Mirrored by nightColor() for the sky.
+ */
+const NIGHT_GLSL = /* glsl */ `
+uniform float uNight;
+vec3 nightGrade(vec3 lin) {
+  vec3 c = pow(max(lin, 0.0), vec3(1.0 / 2.2));
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+  float water = smoothstep(0.03, 0.15, c.b - c.g);
+  vec3 land = vec3(0.075, 0.09, 0.18) + l * vec3(0.3, 0.31, 0.44);
+  vec3 sea = vec3(0.025, 0.04, 0.11) + c * vec3(0.06, 0.08, 0.14);
+  float lit = smoothstep(0.72, 0.93, l) * (1.0 - smoothstep(0.06, 0.2, sat));
+  vec3 n = mix(land, sea, water) + vec3(1.0, 0.66, 0.32) * lit * 0.75;
+  return pow(n, vec3(2.2));
+}`;
+
+/** Lets a tile material blend to the night grade. */
+export function withNight<T extends THREE.MeshBasicMaterial>(mat: T): T {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uNight = NIGHT;
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", `#include <common>\n${NIGHT_GLSL}`)
+      .replace("#include <map_fragment>", "#include <map_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, nightGrade(diffuseColor.rgb), uNight);");
+  };
+  mat.customProgramCacheKey = () => "tile-night";
+  return mat;
+}
+
+/** The night grade on the CPU (same maths as the shader), for the sky colour. */
+export function nightColor(c: THREE.Color, out = new THREE.Color()): THREE.Color {
+  const s = { r: 0, g: 0, b: 0 };
+  c.getRGB(s, THREE.SRGBColorSpace);
+  const l = 0.299 * s.r + 0.587 * s.g + 0.114 * s.b;
+  const sat = Math.max(s.r, s.g, s.b) - Math.min(s.r, s.g, s.b);
+  const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const lit = sm(0.72, 0.93, l) * (1 - sm(0.06, 0.2, sat)) * 0.75;
+  const w = sm(0.03, 0.15, s.b - s.g);
+  const ch = (land: number, sea: number) => land + (sea - land) * w;
+  return out.setRGB(
+    ch(0.075 + l * 0.3, 0.025 + s.r * 0.06) + lit,
+    ch(0.09 + l * 0.31, 0.04 + s.g * 0.08) + 0.66 * lit,
+    ch(0.18 + l * 0.44, 0.11 + s.b * 0.14) + 0.32 * lit,
+    THREE.SRGBColorSpace,
+  );
+}
+
 /**
  * The map ground: GTA VI map tiles (gtadb.org, CC BY 4.0) on a flat plane with level of detail.
  * One stitched low-zoom image is always shown; sharper tiles load on top where the camera looks.
@@ -59,7 +110,7 @@ export class TileGround {
     this.maxZ = Math.max(...Object.keys(meta.ranges).map(Number));
     this.loader.setOptions({ imageOrientation: "flipY" });
 
-    this.oceanMat = new THREE.MeshBasicMaterial({ color: this.ocean, depthTest: false });
+    this.oceanMat = withNight(new THREE.MeshBasicMaterial({ color: this.ocean, depthTest: false }));
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000).rotateX(-Math.PI / 2), this.oceanMat);
     sea.renderOrder = -200;
     this.group.add(sea);
@@ -72,7 +123,7 @@ export class TileGround {
     const ctx = canvas.getContext("2d")!;
     const baseTex = new THREE.CanvasTexture(canvas);
     baseTex.colorSpace = THREE.SRGBColorSpace;
-    this.baseMat = new THREE.MeshBasicMaterial({ map: baseTex, depthTest: false });
+    this.baseMat = withNight(new THREE.MeshBasicMaterial({ map: baseTex, depthTest: false }));
     const S = tileUnits(BASE_Z);
     const base = new THREE.Mesh(this.geo, this.baseMat);
     base.scale.set((x1 - x0 + 1) * S, 1, (y1 - y0 + 1) * S);
@@ -199,7 +250,7 @@ export class TileGround {
         tex.anisotropy = this.anisotropy;
         tex.flipY = false; // already flipped by the loader
         tex.needsUpdate = true;
-        const mat = new THREE.MeshBasicMaterial({ map: tex, color: this.tint, depthTest: false });
+        const mat = withNight(new THREE.MeshBasicMaterial({ map: tex, color: this.tint, depthTest: false }));
         const mesh = new THREE.Mesh(this.geo, mat);
         const S = tileUnits(e.z);
         mesh.scale.set(S, 1, S);
