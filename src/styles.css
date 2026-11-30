@@ -145,16 +145,16 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .route-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font: 600 13px/1 var(--cond); letter-spacing: 0.06em; text-transform: uppercase; }
 .route-meta b { color: var(--ink); }
 .route-now .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.route-stops { margin: 0; max-height: 340px; overflow: auto; overscroll-behavior: contain; }
-.route-stops button { grid-template-columns: auto 1fr auto; }
+.k-list.route-stops { margin: 0; max-height: 340px; overflow: auto; overscroll-behavior: contain; }
+.k-list.route-stops button { grid-template-columns: auto minmax(0, 1fr) auto; }
 .stop-n { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--accent); color: #fff; font: 700 11px/1 var(--cond); }
 .route-stops .done .stop-n { background: var(--ui-3); }
 
 /* Enterable tab */
 .enter-sum { margin: 0; color: var(--muted); font-size: 13px; }
 .enter-sum b { color: var(--st-verified); font: 700 15px/1 var(--cond); }
-.enter-list { margin-left: 0; padding-left: 0; border-left: 0; }
-.enter-list button { grid-template-columns: auto 1fr auto; }
+.k-list.enter-list { margin-left: 0; padding-left: 0; border-left: 0; }
+.k-list.enter-list button { grid-template-columns: auto minmax(0, 1fr) auto; }
 .enter-list .mk { width: 22px; height: 22px; }
 
 .search { position: relative; margin: 12px 18px 0; }
