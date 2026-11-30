@@ -33,6 +33,7 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Suggest a fix | Some | ✅ Prefilled GitHub issue per pin |
 | Hide unnamed places | — | ✅ On by default: clears 3,422 unnamed buildings off the map |
 | Quick guide | Some | ✅ Four steps on the first visit, reopened with the ? button; hints in both tabs |
+| Intro screen | — | ✅ GTA VI-style sunset intro whose loading bar follows the real loading, then a camera fly-in |
 
 ## Planned
 
