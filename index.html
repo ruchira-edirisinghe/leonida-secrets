@@ -81,12 +81,18 @@
 
       <section id="detail" class="detail" aria-labelledby="detail-title" data-covers-map hidden></section>
 
-      <dialog id="credits" class="credits" aria-label="Credits">
-        <form method="dialog" class="credits-head">
-          <h2>Credits & sources</h2>
-          <button class="icon-btn" aria-label="Close">✕</button>
-        </form>
-        <div class="credits-body"></div>
+      <dialog id="credits" class="modal credits" aria-labelledby="credits-title">
+        <header class="m-head">
+          <div class="m-titles">
+            <span class="m-kicker">Leonida Secrets</span>
+            <h2 id="credits-title">Credits &amp; sources</h2>
+            <p class="m-lede">Built only on open data. Every pin, tile and fact is credited to the people who made it.</p>
+          </div>
+          <button type="button" class="m-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </header>
+        <nav class="m-nav" aria-label="Sections"></nav>
+        <div class="m-body"></div>
+        <footer class="m-foot"></footer>
       </dialog>
     </div>
     <script type="module" src="/src/main.ts"></script>

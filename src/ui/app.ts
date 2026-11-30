@@ -1,7 +1,7 @@
 import { DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
 import { countByKind, nearby, pinVisible, searchPins, secretGroup, secretMatches, SECRET_GROUPS, SECRET_VIEWS, unitsToMetres, youtubeQuery, type FilterState, type SecretView } from "../filters";
 import type { PinLayer } from "../scene/pins";
-import { markerDataUrl } from "../scene/markers";
+import { hasIconSet, markerDataUrl } from "../scene/markers";
 import { STATE } from "../scene/pins";
 import type { MapView } from "../scene/view";
 import { exportProgress, importProgress, save, type Saved } from "../store";
@@ -741,37 +741,125 @@ export class App {
     );
   }
 
+  // ---------- dialogs ----------
+  /** Dialogs fade and rise in, and fade out on close (Escape, the close button or a click on the dimmed backdrop). */
+  private bindModal(dlg: HTMLDialogElement) {
+    dlg.addEventListener("cancel", (e) => { e.preventDefault(); this.closeModal(dlg); });
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg || (e.target as HTMLElement).closest("[data-close]")) this.closeModal(dlg);
+    });
+  }
+
+  private openModal(dlg: HTMLDialogElement) {
+    dlg.classList.remove("closing");
+    if (!dlg.open) dlg.showModal();
+    const body = dlg.querySelector<HTMLElement>(".m-body");
+    if (body) body.scrollTop = 0;
+  }
+
+  private closeModal(dlg: HTMLDialogElement) {
+    if (!dlg.open || dlg.classList.contains("closing")) return;
+    const done = () => { dlg.classList.remove("closing"); dlg.close(); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+    dlg.classList.add("closing");
+    dlg.addEventListener("animationend", done, { once: true });
+    setTimeout(() => dlg.classList.contains("closing") && done(), 400);
+  }
+
+  /** Jump chips over a dialog's sections; the chip for the section in view lights up. */
+  private sectionNav(dlg: HTMLDialogElement, sections: { id: string; label: string }[]) {
+    const body = dlg.querySelector<HTMLElement>(".m-body")!;
+    const chips = sections.map((s) => el("button", {
+      type: "button", class: "m-chip",
+      onclick: () => body.querySelector(`#${s.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    }, s.label));
+    dlg.querySelector(".m-nav")!.replaceChildren(...chips);
+    const mark = () => {
+      let on = 0;
+      sections.forEach((s, i) => {
+        const sec = body.querySelector<HTMLElement>(`#${s.id}`);
+        if (sec && sec.offsetTop - body.offsetTop <= body.scrollTop + 48) on = i;
+      });
+      if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) on = sections.length - 1;
+      chips.forEach((c, i) => c.setAttribute("aria-current", String(i === on)));
+    };
+    body.onscroll = mark;
+    mark();
+  }
+
   // ---------- credits ----------
   private openCredits() {
     const dlg = this.q<HTMLDialogElement>("#credits");
+    if (!dlg.dataset.bound) { this.bindModal(dlg); dlg.dataset.bound = "1"; }
     const c = this.credits;
-    dlg.querySelector(".credits-body")!.replaceChildren(
-      el("p", {}, "This map only copies data whose licence allows it, and credits every source. Text for secrets is written here; facts link back to where they were reported."),
-      el("h3", {}, "Map data"),
-      ...c.datasets.map((d) => el("div", { class: "credit" },
-        el("b", {}, link(d.repo, d.name)), ` by ${d.author}. `, link(d.licenceUrl, d.licence), `. ${d.pins.toLocaleString()} pins.`,
-        el("br"), el("small", {}, `Pinned to commit `, link(`${d.repo}/tree/${d.commit}`, d.commit.slice(0, 7)), `. Changes: ${d.changes}`),
-      )),
-      el("h3", {}, "Map tiles"),
-      el("div", { class: "credit" },
-        el("b", {}, link(c.tiles.site, c.tiles.name)), ` by ${c.tiles.author}. `, link(c.tiles.licenceUrl, c.tiles.licence),
-        `. The 3D ground, and the ${c.tiles.buildings.toLocaleString()} building footprints traced from it.`,
-        el("br"), el("small", {}, `Pinned to commit `, link(`${c.tiles.repo}/tree/${c.tiles.commit}`, c.tiles.commit.slice(0, 7)), `. Changes: ${c.tiles.changes} Building heights are estimates.`),
+    const pins = c.datasets.reduce((n, d) => n + d.pins, 0);
+
+    const section = (id: string, title: string, ic: Parameters<typeof icon>[0], intro: string, ...body: (HTMLElement | false)[]) =>
+      el("section", { class: "m-sec", id: `cr-${id}` }, el("h3", {}, icon(ic), title), intro ? el("p", { class: "hint" }, intro) : false, ...body);
+    const changes = (repo: string, commit: string, text: string) => el("details", { class: "cr-more" },
+      el("summary", {}, "What was changed"),
+      el("p", {}, text),
+      el("p", {}, "Pinned to commit ", link(`${repo}/tree/${commit}`, commit.slice(0, 7), "mono"), "."));
+    const card = (cls: string, ic: Parameters<typeof icon>[0], name: string, href: string, author: string, licence: string, licenceUrl: string, stat: string, more: HTMLElement) =>
+      el("article", { class: `cr-card ${cls}` },
+        el("div", { class: "cr-top" },
+          el("span", { class: "src-ic" }, icon(ic)),
+          el("div", { class: "cr-name" }, link(href, name), el("small", {}, `by ${author}`)),
+          link(licenceUrl, licence, "src-badge"),
+        ),
+        el("p", { class: "cr-stat" }, stat),
+        more,
+      );
+    const stat = (n: number, text: string) => el("div", { class: "cr-stat-tile" }, el("b", {}, n.toLocaleString()), el("span", {}, text));
+    const sw = (name: string, note: string, href: string) => el("li", {}, el("a", { href, target: "_blank", rel: "noopener noreferrer" }, name, el("small", {}, note)));
+
+    const sections = [
+      { id: "cr-data", label: "Map data" },
+      { id: "cr-tiles", label: "Map tiles" },
+      { id: "cr-articles", label: "Articles" },
+      { id: "cr-maps", label: "Other maps" },
+      { id: "cr-software", label: "Software" },
+      { id: "cr-legal", label: "Disclaimer" },
+    ];
+    dlg.querySelector(".m-body")!.replaceChildren(
+      el("div", { class: "cr-stats" },
+        stat(pins, "pins from open map data"),
+        stat(c.tiles.buildings, "buildings traced from the map tiles"),
+        stat(c.references.length, "articles and guides cited"),
       ),
-      el("h3", {}, "Articles and guides cited for secrets"),
-      el("ul", { class: "ref-list" }, ...c.references.map((r) => el("li", {}, link(r.url, r.title), ` · ${r.author ? `${r.author}, ` : ""}${r.publisher} · cited ${r.cited}×`))),
-      el("h3", {}, "Other GTA VI maps"),
-      el("p", { class: "hint" }, "Listed so you can compare. Nothing is copied from maps that don't offer an open licence."),
-      el("ul", { class: "ref-list" }, ...c.sites.map((s) => el("li", {}, link(s.url, s.name), ` · ${s.licence} · ${s.imported ? "imported" : "not copied"}. ${s.note}`))),
-      el("h3", {}, "Software"),
-      el("p", {}, link("https://threejs.org", "three.js"), " (MIT) renders the 3D map. Marker icons are drawn from ", link("https://tabler.io/icons", "Tabler Icons"), " (MIT). Text is set in ", link("https://fonts.google.com/specimen/Barlow", "Barlow"), " (SIL Open Font License); titles use Pricedown by Typodermic when it's installed on your device."),
-      el("h3", {}, "Disclaimer"),
-      el("p", { class: "hint" }, "Fan-made and unofficial. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related names are trademarks of Take-Two Interactive. ",
-        this.hasLogo
-          ? "The Grand Theft Auto VI logo shown on this copy is their trademark too, used only to name the game. No Rockstar map art or in-game screenshots are hosted here; screenshots open on their source site."
-          : "No Rockstar map art, logos or in-game screenshots are hosted here; screenshots open on their source site."),
-      el("p", { class: "hint" }, `Map data pinned on ${c.dataPinnedAt}.`),
+      section("data", "Map data", "db", "Places, collectibles and activities, copied only because their licences allow it.",
+        el("div", { class: "cr-grid" }, ...c.datasets.map((d) =>
+          card("src-data", "db", d.name, d.repo, d.author, d.licence, d.licenceUrl, `${d.pins.toLocaleString()} pins`, changes(d.repo, d.commit, d.changes))))),
+      section("tiles", "Map tiles", "tiles", "The ground you fly over, in 2D and 3D.",
+        el("div", { class: "cr-grid" },
+          card("src-place", "tiles", c.tiles.name, c.tiles.site, c.tiles.author, c.tiles.licence, c.tiles.licenceUrl, `${c.tiles.buildings.toLocaleString()} buildings traced`,
+            changes(c.tiles.repo, c.tiles.commit, `${c.tiles.changes} Building heights are estimates.`)))),
+      section("articles", "Articles & guides", "article", "Where each secret was reported. Secret descriptions are written here and link back to these.",
+        el("ul", { class: "src-list" }, ...c.references.map((r) =>
+          el("li", {}, this.sourceCard("article", r.title, [r.publisher, r.author].filter(Boolean).join(" · "), r.url, `cited ${r.cited}×`))))),
+      section("maps", "Other GTA VI maps", "globe", "Listed so you can compare. Nothing is copied from maps that don't offer an open licence.",
+        el("ul", { class: "src-list" }, ...c.sites.map((s) =>
+          el("li", {}, this.sourceCard("site", s.name, `${s.licence} · ${s.note}`, s.url, s.imported ? "Imported" : "Linked only"))))),
+      section("software", "Software & fonts", "code", "",
+        el("ul", { class: "cr-chips" },
+          sw("three.js", "MIT · renders the map", "https://threejs.org"),
+          sw("Tabler Icons", "MIT · interface icons", "https://tabler.io/icons"),
+          sw("Barlow", "SIL OFL · text", "https://fonts.google.com/specimen/Barlow"),
+          sw("Pricedown", "Typodermic · titles, if installed on your device", "https://typodermicfonts.com/pricedown/"),
+        ),
+        hasIconSet() && el("p", { class: "hint" }, "Map icons on this copy are a local copy of ", link("https://gta6map.city", "gta6map.city"), "'s, which follow the in-game blips. They aren't published with the site."),
+      ),
+      section("legal", "Disclaimer", "shield", "",
+        el("div", { class: "cr-legal" },
+          el("p", {}, el("b", {}, "Fan-made and unofficial. "), "Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related names are trademarks of Take-Two Interactive."),
+          el("p", {}, this.hasLogo
+            ? "The Grand Theft Auto VI logo shown on this copy is their trademark too, used only to name the game. No Rockstar map art or in-game screenshots are hosted here; screenshots open on their source site."
+            : "No Rockstar map art, logos or in-game screenshots are hosted here; screenshots open on their source site."),
+        ),
+      ),
     );
-    dlg.showModal();
+    dlg.querySelector(".m-foot")!.replaceChildren(el("span", {}, `Map data pinned on ${c.dataPinnedAt}`));
+    this.openModal(dlg);
+    this.sectionNav(dlg, sections);
   }
 }
