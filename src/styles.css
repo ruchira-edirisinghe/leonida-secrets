@@ -44,7 +44,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; height: 100%; overscroll-behavior: none; }
 body { font: 15px/1.5 var(--font); color: var(--ink); background: var(--bg); overflow: hidden; -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; }
 a { color: var(--accent); text-underline-offset: 3px; }
@@ -131,7 +131,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .search input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 .search-key { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--ui-3); color: var(--muted); pointer-events: none; }
 .search input:focus ~ .search-key { display: none; }
-.search-results { position: absolute; top: calc(100% + 8px); left: 0; right: 0; max-height: min(60vh, 440px); overflow: auto; background: var(--ui-solid);
+.search-results { position: absolute; top: calc(100% + 8px); left: 0; right: 0; max-height: min(60vh, 440px); overflow: auto; overscroll-behavior: contain; background: var(--ui-solid);
   border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 6px; z-index: 20; }
 .result { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: 7px 8px; border-radius: 9px; cursor: pointer; }
 .result:hover, .result:focus-visible { background: var(--ui-2); }
@@ -141,7 +141,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .r-main small { color: var(--muted); }
 .empty { color: var(--muted); padding: 8px; margin: 0; }
 
-.side-body { flex: 1; overflow: auto; padding: 18px 18px 28px; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.side-body { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 18px 18px 28px; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .tab { display: grid; gap: 18px; }
 .hint { margin: 0; color: var(--muted); font-size: 13px; }
 .tab-hint { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin: 0; padding: 10px 10px 10px 12px; border-radius: 12px;
@@ -309,7 +309,7 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
   display: flex; flex-direction: column; background: var(--ui-solid); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; z-index: 6;
   animation: card-in 0.22s cubic-bezier(.2,.8,.2,1); }
 @keyframes card-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
-.d-scroll { overflow: auto; min-height: 0; scrollbar-width: thin; }
+.d-scroll { overflow: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; }
 .d-media { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
 .d-media img, .d-media iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
 .d-media .shade { position: absolute; inset: 0; background: linear-gradient(180deg, #0008 0%, transparent 30%, transparent 62%, #000a 100%); pointer-events: none; }
@@ -410,7 +410,7 @@ a.src:hover .src-go { color: var(--c); transform: translate(1px, -1px); }
   font: 700 12.5px/1 var(--cond); letter-spacing: 0.1em; text-transform: uppercase; transition: color 0.15s, background 0.15s, border-color 0.15s; }
 .m-chip:hover { color: var(--ink); border-color: var(--accent); }
 .m-chip[aria-current="true"] { color: var(--accent-ink); background: var(--ink); border-color: var(--ink); }
-.m-body { flex: 1; min-height: 0; overflow: auto; padding: 16px 28px 32px; display: grid; gap: 32px; align-content: start; overflow-wrap: anywhere;
+.m-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 28px 32px; display: grid; gap: 32px; align-content: start; overflow-wrap: anywhere;
   scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .m-body:focus { outline: none; }
 .m-sec { display: grid; gap: 12px; scroll-margin-top: 12px; }
