@@ -53,7 +53,18 @@
             <button id="zoom-out" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
             <button id="home" type="button" aria-label="Show all of Leonida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="2.5"/></svg></button>
           </div>
-          <button id="compass" class="icon-btn" type="button" aria-label="Face north"><span>N</span></button>
+          <button id="compass" class="compass" type="button" aria-label="Compass: click to face north, drag to turn the map">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <defs>
+                <linearGradient id="cmp-sunset" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa0"/><stop offset=".6" stop-color="#ff7a59"/><stop offset="1" stop-color="#ffb03d"/></linearGradient>
+              </defs>
+              <circle class="face" cx="50" cy="50" r="46"/>
+              <circle class="bezel" cx="50" cy="50" r="44"/>
+              <path class="view" d="M50 1.5l5 7h-10z"/>
+              <g class="rose" id="compass-rose"></g>
+            </svg>
+          </button>
+          <div class="compass-read" id="compass-read" aria-live="off">N 0°<span class="tilt">3D</span></div>
         </div>
         <p class="attrib">Map data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a> (fbritoferreira), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Not affiliated with Rockstar Games</p>
         <div id="loading" class="loading" role="status">Loading the map…</div>

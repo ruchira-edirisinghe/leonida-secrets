@@ -207,14 +207,30 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
 .loading::before { content: "Leonida"; font: 700 44px/1 var(--title); letter-spacing: 0.04em; background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .loading.error { color: var(--accent); padding: 24px; text-align: center; text-transform: none; letter-spacing: 0; }
 
-/* ---------- map controls ---------- */
+/* ---------- map controls: zoom, compass, home ---------- */
 .map-ctl { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 40px; display: grid; justify-items: center; gap: 10px; z-index: 2; }
 .ctl-stack { display: grid; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--ui); box-shadow: 0 8px 24px #05010d55; }
 .ctl-stack button { width: 42px; height: 40px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
 .ctl-stack button + button { border-top: 1px solid var(--line); }
 .ctl-stack button:hover { color: var(--accent); background: var(--ui-2); }
 .ctl-stack svg { width: 18px; height: 18px; }
-.compass span { display: inline-block; font: 700 13px/1 var(--cond); color: var(--accent); transform: rotate(var(--rot, 0rad)); }
+
+.compass { position: relative; width: 92px; height: 92px; padding: 0; border: 0; border-radius: 50%; cursor: grab; background: none; touch-action: none; }
+.compass:active { cursor: grabbing; }
+.compass svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 8px 18px #05010d77); }
+.compass .face { fill: var(--ui-solid); stroke: var(--line); stroke-width: 1.5; }
+.compass .bezel { fill: none; stroke: url(#cmp-sunset); stroke-width: 3; }
+
+.compass .tick { stroke: var(--muted); stroke-width: 1.2; stroke-linecap: round; opacity: 0.7; }
+.compass .tick.major { stroke: var(--ink); stroke-width: 2; opacity: 1; }
+.compass .card { fill: var(--muted); font: 700 10px var(--cond); letter-spacing: 0.04em; text-anchor: middle; dominant-baseline: central; }
+.compass .card.n { fill: var(--accent); font-size: 13px; }
+.compass .needle-n { fill: url(#cmp-sunset); }
+.compass .needle-s { fill: var(--ink); opacity: 0.85; }
+.compass .hub { fill: var(--ui-solid); stroke: var(--ink); stroke-width: 1.5; }
+.compass .view { fill: var(--accent-2); }
+.compass-read { margin-top: -4px; padding: 3px 8px; border-radius: 6px; background: var(--ui); border: 1px solid var(--line); font: 700 12px/1 var(--cond); letter-spacing: 0.1em; text-transform: uppercase; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.compass-read .tilt { color: var(--muted); margin-left: 6px; }
 
 /* ---------- detail ---------- */
 .detail { position: fixed; top: 72px; right: max(14px, env(safe-area-inset-right)); width: min(400px, calc(100vw - 28px)); max-height: calc(100dvh - 92px); overflow: auto;
@@ -245,6 +261,9 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
 .d-sources ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere; }
 .ext { font-size: 13px; font-weight: 600; }
 
+.dot { --c: #888; width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 14px;
+  background: var(--c); box-shadow: 0 0 0 2px #fff inset; }
+.dot.big { width: 40px; height: 40px; font-size: 21px; }
 .dot { --c: #888; width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 14px;
   background: var(--c); box-shadow: 0 0 0 2px #fff inset; }
 .dot.big { width: 40px; height: 40px; font-size: 21px; }
@@ -279,6 +298,7 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
   .sheet-handle span { width: 40px; height: 4px; border-radius: 4px; background: var(--line); }
   .tabs { padding-top: 4px; }
   .map-ctl { bottom: 112px; }
+  .compass { width: 72px; height: 72px; }
   .attrib { bottom: 102px; font-size: 10px; }
   .detail { top: auto; bottom: 0; right: 0; left: 0; width: 100%; max-height: 78dvh; border-radius: 18px 18px 0 0; }
   .d-actions { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }

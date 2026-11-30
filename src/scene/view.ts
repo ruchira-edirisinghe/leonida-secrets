@@ -118,6 +118,23 @@ export class MapView {
     return this.controls.getAzimuthalAngle();
   }
 
+  /** Camera tilt in radians (0 = looking straight down). */
+  pitch() {
+    return this.controls.getPolarAngle();
+  }
+
+  /** Turns the map around the point in the middle of the screen (used when dragging the compass). */
+  rotateBy(rad: number) {
+    if (this.tween) return;
+    const c = this.controls;
+    const off = this.camera.position.clone().sub(c.target);
+    off.applyAxisAngle(new THREE.Vector3(0, 1, 0), rad);
+    this.camera.position.copy(c.target).add(off);
+    this.camera.lookAt(c.target);
+    c.update();
+    this.screenDirty = true;
+  }
+
   private goTo(target: THREE.Vector3, dist: number, animate: boolean, dur = 900, azimuth?: number) {
     const cur = this.controls.getPolarAngle();
     const polar = this.mode === "2d" ? POLAR_2D : cur < 0.05 ? POLAR_3D : Math.min(cur, 1.1);

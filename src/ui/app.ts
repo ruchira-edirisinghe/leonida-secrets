@@ -141,16 +141,83 @@ export class App {
     this.q("#zoom-in").addEventListener("click", () => this.view.zoom(0.6));
     this.q("#zoom-out").addEventListener("click", () => this.view.zoom(1.6));
     this.q("#home").addEventListener("click", () => this.view.home());
-    const compass = this.q<HTMLButtonElement>("#compass");
-    compass.addEventListener("click", () => this.view.resetNorth());
-    const spin = () => { compass.style.setProperty("--rot", `${this.view.heading()}rad`); requestAnimationFrame(spin); };
-    spin();
+    this.bindCompass();
 
     this.q("#open-credits").addEventListener("click", () => this.openCredits());
     this.q("#sheet-toggle").addEventListener("click", () => this.root.classList.toggle("sheet-open"));
     this.root.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) =>
       b.addEventListener("click", () => { this.tab = b.dataset.tab as Tab; this.renderSide(); }),
     );
+  }
+
+  /**
+   * Compass: the rose turns with the map so N always points to north; the orange mark on the bezel is where you face.
+   * Click to face north. Drag sideways (or use the arrow keys) to turn the map. The readout shows bearing and tilt.
+   */
+  private bindCompass() {
+    const btn = this.q<HTMLButtonElement>("#compass");
+    const rose = this.root.querySelector<SVGGElement>("#compass-rose")!;
+    const read = this.q<HTMLElement>("#compass-read");
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = (tag: string, attrs: Record<string, string | number>, text?: string) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      if (text) n.textContent = text;
+      return n;
+    };
+    for (let d = 0; d < 360; d += 15) {
+      if (d % 90 === 0) continue; // the letters sit there
+      const mid = d % 45 === 0;
+      const r1 = 40, r0 = mid ? 34 : 37;
+      const a = (d * Math.PI) / 180;
+      rose.append(svg("line", { class: mid ? "tick major" : "tick", x1: 50 + Math.sin(a) * r0, y1: 50 - Math.cos(a) * r0, x2: 50 + Math.sin(a) * r1, y2: 50 - Math.cos(a) * r1 }));
+    }
+    const letters: SVGElement[] = [];
+    for (const [t, d] of [["N", 0], ["E", 90], ["S", 180], ["W", 270]] as const) {
+      const a = (d * Math.PI) / 180;
+      const lbl = svg("text", { class: t === "N" ? "card n" : "card", x: (50 + Math.sin(a) * 35).toFixed(2), y: (50 - Math.cos(a) * 35).toFixed(2) }, t);
+      letters.push(lbl);
+      rose.append(lbl);
+    }
+    rose.append(
+      svg("path", { class: "needle-n", d: "M50 21 L56 50 L44 50 Z" }),
+      svg("path", { class: "needle-s", d: "M50 79 L56 50 L44 50 Z" }),
+      svg("circle", { class: "hub", cx: 50, cy: 50, r: 4.5 }),
+    );
+    const CARD = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    let last = "";
+    const tick = () => {
+      const rot = (this.view.heading() * 180) / Math.PI;
+      rose.setAttribute("transform", `rotate(${rot.toFixed(2)} 50 50)`);
+      // Keep the letters upright while the rose turns.
+      for (const l of letters) l.setAttribute("transform", `rotate(${(-rot).toFixed(2)} ${l.getAttribute("x")} ${l.getAttribute("y")})`);
+      const bearing = Math.round((((-rot) % 360) + 360) % 360) % 360;
+      const tilt = Math.round((this.view.pitch() * 180) / Math.PI);
+      const text = `${CARD[Math.round(bearing / 45) % 8]} ${bearing}°|${this.saved.mode === "2d" || tilt < 3 ? "Top" : `Tilt ${tilt}°`}`;
+      if (text !== last) {
+        last = text;
+        const [b, t] = text.split("|");
+        read.replaceChildren(b, el("span", { class: "tilt" }, t));
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+
+    let drag: { x: number; moved: boolean } | null = null;
+    btn.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, moved: false }; btn.setPointerCapture(e.pointerId); });
+    btn.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 2) drag.moved = true;
+      if (drag.moved) { this.view.rotateBy(-dx * 0.012); drag.x = e.clientX; }
+    });
+    btn.addEventListener("pointerup", () => { const moved = drag?.moved; drag = null; if (!moved) this.view.resetNorth(); });
+    btn.addEventListener("pointercancel", () => (drag = null));
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); this.view.rotateBy(0.15); }
+      if (e.key === "ArrowRight") { e.preventDefault(); this.view.rotateBy(-0.15); }
+    });
+    btn.addEventListener("click", (e) => { if (e.detail === 0) this.view.resetNorth(); }); // Enter or Space
   }
 
   hover(p: Pin | null, x: number, y: number) {
