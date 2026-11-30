@@ -32,6 +32,8 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Phone layout | Most maps | ✅ Bottom sheets |
 | Suggest a fix | Some | ✅ Prefilled GitHub issue per pin |
 | Hide unnamed places | — | ✅ On by default: clears 3,422 unnamed buildings off the map |
+| Routes | gta6map.city | ✅ 20 routes drawn along the roads (traced from the map tiles), numbered stops in a short order from where you're looking, distance by road, skip found places |
+| Enterable buildings | gtadb | ✅ Own tab: 386 enterable buildings by town, shown alone on the map |
 | Quick guide | Some | ✅ Four steps on the first visit, reopened with the ? button; hints in both tabs |
 | Intro screen | — | ✅ GTA VI-style sunset intro whose loading bar follows the real loading, then a camera fly-in |
 
@@ -41,7 +43,6 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | --- | --- |
 | GTA6Maps dataset (CC BY 4.0) | Coordinates are 0–1 with no stated image; needs calibration points first |
 | Installable offline app (PWA) | Cache data and the app shell |
-| Route planner | Shortest order through selected collectibles |
 | Measure distance | Click two points, show metres |
 | Collectible card sets and 100% checklist | Group cards by set; completion requirements |
 | Community verification | Votes or "I saw it" reports; needs a small backend |

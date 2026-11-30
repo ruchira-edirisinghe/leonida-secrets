@@ -1,5 +1,7 @@
 import { AUTHOR, DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
 import { countByKind, isUnnamed, nearby, pinVisible, searchPins, secretGroup, secretMatches, SECRET_GROUPS, SECRET_VIEWS, unitsToMetres, youtubeQuery, type FilterState, type SecretView } from "../filters";
+import { routeLine, RoadNet, type RoadData } from "../roadnet";
+import { orderStops, ROUTES, type Point, type RouteDef } from "../routes";
 import type { PinLayer } from "../scene/pins";
 import { hasIconSet, markerDataUrl } from "../scene/markers";
 import { STATE } from "../scene/pins";
@@ -12,7 +14,8 @@ const STATUS_ORDER: Status[] = ["verified", "multi", "single", "myth", "debunked
 const VIEW_LABEL: Record<SecretView, string> = { all: "All", map: "On the map", video: "With video", confirmed: "Confirmed", myth: "Myths" };
 /** How many pins an expanded layer lists before "Show more". */
 const LIST_STEP = 100;
-type Tab = "map" | "secrets";
+type Tab = "map" | "secrets" | "routes" | "enter";
+const ROUTE_GROUPS: RouteDef["group"][] = ["Crime", "Collectibles", "Activities"];
 type SecretEntry = { info: SecretInfo & { id: string; name?: string }; pin: Pin | null };
 
 export class App {
@@ -36,6 +39,15 @@ export class App {
   private switchTimer = 0;
   private closeTimer = 0;
   private phone = window.matchMedia("(max-width: 820px)");
+  /** The route drawn on the map (shown while the Routes tab is open). */
+  private route: { def: RouteDef; stops: Pin[]; km: number; line: Point[]; byRoad: boolean } | null = null;
+  /** The road network routes follow, loaded the first time the Routes tab opens. */
+  private roads: RoadNet | null = null;
+  private roadsLoading = false;
+  /** Leave found places out of routes. */
+  private skipFound = false;
+  /** Enterable places' town groups start folded, except the biggest; set up on the first visit to the tab. */
+  private enterFolded = false;
 
   constructor(
     private root: HTMLElement,
@@ -82,13 +94,27 @@ export class App {
   }
 
   // ---------- map state ----------
+  /**
+   * Which pins the map shows. The Routes tab shows only the drawn route's stops, the Enterable tab only the buildings
+   * you can go inside; the other tabs follow the layer filters.
+   */
   private applyStates() {
     const sel = this.selected?.id;
+    const onRoute = this.tab === "routes" && this.route ? new Set(this.route.stops.map((p) => p.id)) : null;
+    const enter = this.tab === "enter";
     this.layer.setStates((p) => {
       if (p.id === sel) return STATE.selected;
+      if (onRoute) return onRoute.has(p.id) ? (this.filter.found.has(p.id) ? STATE.found : STATE.normal) : STATE.hidden;
+      if (enter) return p.enter ? STATE.normal : STATE.hidden;
       if (!pinVisible(p, this.filter)) return STATE.hidden;
       return this.filter.found.has(p.id) ? STATE.found : STATE.normal;
     });
+  }
+
+  /** The route line is on the map only while the Routes tab is open. */
+  private syncRoute() {
+    const r = this.tab === "routes" ? this.route : null;
+    this.view.setRoute(r ? r.stops : null, r?.line);
   }
 
   // ---------- chrome: panel header, search, map controls ----------
@@ -178,6 +204,8 @@ export class App {
         if (this.tab === b.dataset.tab) return;
         this.tab = b.dataset.tab as Tab;
         this.renderSide();
+        this.applyStates();
+        this.syncRoute();
         const body = this.q<HTMLElement>("#side-body");
         body.scrollTop = 0;
         // Slide the new tab in (once: later re-renders of the same tab stay still).
@@ -191,6 +219,10 @@ export class App {
     );
     this.q("#count-map").textContent = this.data.pins.length.toLocaleString();
     this.q("#count-secrets").textContent = (this.data.pins.filter((p) => p.kind === "secret").length + this.data.unplaced.length).toLocaleString();
+    this.q("#count-routes").textContent = String(ROUTES.length);
+    this.q("#count-enter").textContent = this.data.pins.filter((p) => p.enter).length.toLocaleString();
+    this.q("#tab-routes").prepend(icon("route"));
+    this.q("#tab-enter").prepend(icon("door"));
     this.bindPanel();
     this.bindLogo();
     // Map labels keep clear of the panel and the pin card: lay them out again when either opens, closes or moves.
@@ -339,7 +371,8 @@ export class App {
     this.root.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === this.tab)));
     const body = this.q<HTMLElement>("#side-body");
     body.setAttribute("aria-labelledby", `tab-${this.tab}`);
-    body.replaceChildren(this.tab === "map" ? this.mapTab() : this.secretsTab());
+    const tabs: Record<Tab, () => HTMLElement> = { map: () => this.mapTab(), secrets: () => this.secretsTab(), routes: () => this.routesTab(), enter: () => this.enterTab() };
+    body.replaceChildren(tabs[this.tab]());
   }
 
   private refresh() {
@@ -526,6 +559,133 @@ export class App {
     );
   }
 
+  // Routes tab: pick a route to draw it; the drawn route lists its stops in order.
+  private routePins(def: RouteDef) {
+    return this.data.pins.filter((p) => def.kinds.includes(p.kind) && !(this.skipFound && this.filter.found.has(p.id)));
+  }
+
+  /** Draws a route, starting from the stop nearest the middle of the view, and flies to show it. */
+  private pickRoute(def: RouteDef, fly = true) {
+    const pins = this.routePins(def);
+    const order = orderStops(pins, this.view.centre());
+    this.route = { def, stops: order.map((i) => pins[i]), km: 0, line: [], byRoad: false };
+    this.routeAlongRoads();
+    this.applyStates();
+    this.syncRoute();
+    // On phones, lower the sheet so the drawn route shows; the stop list is a swipe up.
+    if (fly && this.phone.matches) this.setPanel(true, false);
+    if (fly && this.route.stops.length) this.view.fit(this.route.stops);
+    this.renderSide();
+    // A newly picked route's summary and stops are at the top of the tab.
+    if (fly) this.q<HTMLElement>("#side-body").scrollTop = 0;
+  }
+
+  /** Works out the drawn line of the current route: along the roads once they are loaded, straight until then. */
+  private routeAlongRoads() {
+    const r = this.route;
+    if (!r) return;
+    const { points, length } = routeLine(this.roads, r.stops);
+    r.line = points;
+    r.km = unitsToMetres(length) / 1000;
+    r.byRoad = !!this.roads;
+  }
+
+  private loadRoads() {
+    if (this.roads || this.roadsLoading) return;
+    this.roadsLoading = true;
+    fetch(`${import.meta.env.BASE_URL}data/roads.json`)
+      .then((res) => (res.ok ? (res.json() as Promise<RoadData>) : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((data) => {
+        this.roads = new RoadNet(data);
+        if (!this.route) return;
+        this.routeAlongRoads();
+        this.syncRoute();
+        if (this.tab === "routes") this.renderSide();
+      })
+      .catch((err) => {
+        // Routes still work without the roads, in straight lines.
+        console.warn("Couldn't load the roads:", err);
+        this.roadsLoading = false;
+      });
+  }
+
+  private clearRoute() {
+    this.route = null;
+    this.applyStates();
+    this.syncRoute();
+    this.renderSide();
+  }
+
+  private routesTab(): HTMLElement {
+    this.loadRoads();
+    const r = this.route;
+    const now = r && el("section", { class: "route-now", "aria-label": "Route on the map" },
+      el("h3", {}, r.def.name),
+      el("div", { class: "route-meta" },
+        el("span", {}, el("b", {}, String(r.stops.length)), " stops"),
+        el("span", {}, el("b", {}, r.km < 10 ? r.km.toFixed(1) : String(Math.round(r.km))), r.byRoad ? " km by road" : " km in straight lines"),
+        el("span", {}, el("b", {}, String(r.stops.filter((p) => this.filter.found.has(p.id)).length)), " found"),
+      ),
+      el("div", { class: "actions" },
+        el("button", { type: "button", class: "btn small", onclick: () => this.pickRoute(r.def) }, "Start from the middle of the view"),
+        el("button", { type: "button", class: "btn small ghost", onclick: () => this.clearRoute() }, "Clear route"),
+      ),
+      r.stops.length
+        ? el("ol", { class: "k-list route-stops", "aria-label": "Stops in order" },
+          ...r.stops.map((p, i) => el("li", {}, el("button", {
+            type: "button", class: `${this.filter.found.has(p.id) ? "done" : ""}${this.selected?.id === p.id ? " on" : ""}`,
+            onclick: () => this.select(p, true),
+          }, el("b", { class: "stop-n" }, String(i + 1)), el("span", {}, p.title ?? p.name), el("small", {}, p.area.split(", ")[0] ?? "")))))
+        : el("p", { class: "hint" }, "Every stop on this route is found. Untick “Skip found places” to see them again."),
+    );
+    const groups = ROUTE_GROUPS.map((g) => {
+      const defs = ROUTES.filter((d) => d.group === g);
+      return this.group(`routes:${g}`, g, String(defs.length), [], [el("div", { class: "route-grid" }, ...defs.map((d) => {
+        const all = this.data.pins.filter((p) => d.kinds.includes(p.kind));
+        const found = all.filter((p) => this.filter.found.has(p.id)).length;
+        return el("button", {
+          type: "button", class: "route-card", "aria-pressed": String(r?.def.id === d.id),
+          onclick: () => (r?.def.id === d.id ? this.view.fit(r.stops) : this.pickRoute(d)),
+        }, this.marker(d.kinds[0]), el("b", {}, d.name), el("small", {}, `${all.length} stops${found ? ` · ${found} found` : ""}`));
+      }))]);
+    });
+    return el("div", { class: "tab" },
+      this.tabHint("route", "Pick a route to draw it on the map, its stops numbered in a short order to visit."),
+      now || false,
+      el("div", { class: "toolbar" },
+        this.checkbox("skip-found", "Skip found places", this.skipFound, (on) => { this.skipFound = on; if (this.route) this.pickRoute(this.route.def, false); }),
+      ),
+      ...groups,
+      el("p", { class: "hint" }, "Routes start at the stop nearest the middle of the map and go to the nearest stop next, then are straightened out. The line follows the roads between stops, and goes straight where there is no road (across water, or to places far off the road)."),
+    );
+  }
+
+  // Enterable tab: every building you can go inside, by town; the map shows only these.
+  private enterTab(): HTMLElement {
+    const pins = this.data.pins.filter((p) => p.enter);
+    const byTown = new Map<string, Pin[]>();
+    for (const p of pins) {
+      const town = p.area.split(", ").pop() || "Elsewhere";
+      byTown.set(town, [...(byTown.get(town) ?? []), p]);
+    }
+    const towns = [...byTown.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+    if (!this.enterFolded) {
+      this.enterFolded = true;
+      for (const [town] of towns.slice(1)) this.closedGroups.add(`enter:${town}`);
+    }
+    const label = (p: Pin) => p.title ?? p.name;
+    return el("div", { class: "tab" },
+      this.tabHint("door", "The map shows only buildings you can go inside. Tap one to fly to it."),
+      el("p", { class: "enter-sum" }, el("b", {}, pins.length.toLocaleString()), " buildings you can enter, in ", String(towns.length), " towns. From GTA VI Landmarks (gtadb.org)."),
+      ...towns.map(([town, list]) => this.group(`enter:${town}`, town, String(list.length), [], [
+        el("ul", { class: "k-list enter-list" }, ...list.sort((a, b) => label(a).localeCompare(label(b))).map((p) => el("li", {}, el("button", {
+          type: "button", class: this.selected?.id === p.id ? "on" : "",
+          onclick: () => this.select(p, true),
+        }, this.marker(p.kind), el("span", {}, label(p)), el("small", {}, p.area.split(", ")[0] === town ? p.type : p.area.split(", ")[0]))))),
+      ])),
+    );
+  }
+
   // Secrets tab: quick views, then the secrets grouped by theme.
   private secretsTab(): HTMLElement {
     const placed = this.data.pins.filter((p) => p.kind === "secret");
@@ -604,7 +764,7 @@ export class App {
       this.cardEntry = false;
       this.hideDetail();
     }
-    if (this.tab === "secrets") this.renderSide();
+    if (this.tab !== "map") this.renderSide();
   }
 
   private openFromHash() {

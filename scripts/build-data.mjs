@@ -74,6 +74,7 @@ function convertLandmarks(data) {
       shot: null,
       real: realStatus === "unknown" ? "" : rl,
       ...(realStatus === "unconfirmed" ? { realUnconfirmed: true } : {}),
+      ...(tags.includes("enterable") ? { enter: true } : {}),
       links: [],
       src: gt.id,
       page: gt.pageUrl(id),

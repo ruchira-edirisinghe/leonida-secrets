@@ -46,6 +46,20 @@ const STYLE: Record<LabelKind, Style> = {
 const HALO = "#1b1030";
 const DOT_W = 9;
 
+/** A numbered route stop: a small badge at the top right of the stop's marker. */
+interface Stop {
+  pos: THREE.Vector3;
+  n: string;
+  /** Badge width in CSS pixels. */
+  w: number;
+  x: number;
+  y: number;
+  on: boolean;
+}
+const STOP_FONT = '700 11px "Barlow Condensed", "Arial Narrow", system-ui, sans-serif';
+/** Space a stop's marker and badge take on screen, around its spot (left, top, right, bottom). */
+const STOP_BOX = [-15, -24, 26, 15];
+
 interface Entry {
   label: MapLabel;
   text: string;
@@ -70,6 +84,7 @@ interface Entry {
 export class LabelLayer {
   private items: Entry[];
   private shown: Entry[] = [];
+  private stops: Stop[] = [];
   private v = new THREE.Vector3();
   private canvas = document.createElement("canvas");
   private ctx = this.canvas.getContext("2d")!;
@@ -108,12 +123,39 @@ export class LabelLayer {
     e.h = Math.ceil(e.style.size * 1.15);
   }
 
+  /** Numbers these map points 1, 2, 3... as route stops (an empty list clears them). */
+  setStops(points: { x: number; y: number }[]) {
+    this.ctx.font = STOP_FONT;
+    this.ctx.letterSpacing = "0px";
+    this.stops = points.map((p, i) => {
+      const n = String(i + 1);
+      return { pos: new THREE.Vector3(toWorldX(p.x), 0, toWorldZ(p.y)), n, w: Math.max(16, Math.ceil(this.ctx.measureText(n).width) + 8), x: 0, y: 0, on: false };
+    });
+  }
+
   /** Decides which labels show and where. `blocked`: screen boxes (x0, y0, x1, y1, ...) covered by panels. */
   layout(camera: THREE.Camera, show: boolean, blocked: number[] = []) {
     const placed: number[] = [...blocked];
-    const limit = (MAX_SHOWN + blocked.length / 4) * 4;
-    const cam = camera.position;
     const { w: width, h: height } = this;
+    // Route stops first, in order: names keep clear of them. Where stops crowd together (zoomed out), a badge that would
+    // cover an earlier one is left out; the route line still goes through that stop.
+    const badges: number[] = [];
+    for (const s of this.stops) {
+      this.v.copy(s.pos).project(camera);
+      s.on = this.v.z < 1 && Math.abs(this.v.x) < 1.05 && Math.abs(this.v.y) < 1.05;
+      if (!s.on) continue;
+      s.x = ((this.v.x + 1) / 2) * width;
+      s.y = ((1 - this.v.y) / 2) * height;
+      const bx0 = s.x + 12 - s.w / 2, by0 = s.y - 21, bx1 = bx0 + s.w, by1 = by0 + 16;
+      for (let i = 0; s.on && i < badges.length; i += 4) {
+        if (bx0 < badges[i + 2] + 2 && bx1 + 2 > badges[i] && by0 < badges[i + 3] + 2 && by1 + 2 > badges[i + 1]) s.on = false;
+      }
+      if (!s.on) continue;
+      badges.push(bx0, by0, bx1, by1);
+      placed.push(s.x + STOP_BOX[0], s.y + STOP_BOX[1], s.x + STOP_BOX[2], s.y + STOP_BOX[3]);
+    }
+    const limit = (MAX_SHOWN + placed.length / 4) * 4;
+    const cam = camera.position;
     for (const e of this.items) {
       let visible = false;
       const [near, far] = RANGE[e.label.kind];
@@ -191,8 +233,33 @@ export class LabelLayer {
       c.fillText(e.text, tx, cy);
     }
     c.globalAlpha = 1;
+    this.drawStops();
     if (!fading) this.shown = this.shown.filter((e) => e.on);
     return fading;
+  }
+
+  private drawStops() {
+    if (!this.stops.length) return;
+    const c = this.ctx;
+    c.font = STOP_FONT;
+    c.letterSpacing = "0px";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    for (const s of this.stops) {
+      if (!s.on) continue;
+      const w = s.w;
+      const x = s.x + 12, y = s.y - 13;
+      c.beginPath();
+      c.roundRect(x - w / 2, y - 8, w, 16, 8);
+      c.fillStyle = "#ff4fa0";
+      c.strokeStyle = HALO;
+      c.lineWidth = 2.5;
+      c.stroke();
+      c.fill();
+      c.fillStyle = "#ffffff";
+      c.fillText(s.n, x, y + 0.5);
+    }
+    c.textAlign = "start";
   }
 
   /** Sizes change once the label fonts finish loading. */

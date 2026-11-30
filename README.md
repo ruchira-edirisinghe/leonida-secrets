@@ -18,6 +18,8 @@ A fan-made **3D map of GTA VI**: every location, collectible and activity in Leo
 | **Search everything** | Places, secrets and collectibles, ranked. Press <kbd>/</kbd> to search. |
 | **Read the map** | Regions, counties, towns, districts, landmarks and places are named on the map, more as you zoom in. |
 | **Toggle layers** | 50 categories in 5 groups, with counts. Open any layer to list its pins. Unnamed buildings are hidden until you ask for them. |
+| **Follow a route** | 20 routes (banks, stores, flamingos, hidden packages, BASE jumps...) drawn along the roads, with numbered stops in a short order to visit and the distance by road. |
+| **Go inside** | An Enterable tab with the 386 buildings you can enter, by town, and only those on the map. |
 | **Track progress** | Mark pins as found, hide found ones, see progress per category, and save or load a progress file. |
 | **Pin details** | How to find it, video proof, connected and nearby pins (with distance), real-life inspiration, your own notes, a share link, and every source. |
 
@@ -75,7 +77,7 @@ npm run build        # data + type-check + production build in dist/
 
 Stack: Vite, TypeScript, three.js. No backend: progress and notes stay in the browser.
 
-Building footprints are traced from the tiles by `py scripts/extract-buildings.py` (numpy, pillow, opencv-python); its output, `data/buildings.json`, is committed, so you only need it after changing the tile commit. A deploy must run `npm run fetch-tiles` before `npm run build`, because the tiles aren't in git.
+Building footprints are traced from the tiles by `py scripts/extract-buildings.py` (numpy, pillow, opencv-python), and the road network routes follow by `py scripts/extract-roads.py` (also scipy). Their output, `data/buildings.json` and `public/data/roads.json`, is committed, so you only need them after changing the tile commit. A deploy must run `npm run fetch-tiles` before `npm run build`, because the tiles aren't in git.
 
 ## Licence
 

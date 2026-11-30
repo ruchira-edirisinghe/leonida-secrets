@@ -121,6 +121,42 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .p-tabs [data-tab="map"][aria-selected="true"] { background: var(--cta); color: var(--cta-ink); border-color: var(--cta); }
 .p-tabs [data-tab="secrets"][aria-selected="true"] { background: var(--sunset); color: #fff; border-color: transparent; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 35%, transparent); }
 .p-tabs [data-tab="secrets"][aria-selected="true"] span { text-shadow: 0 2px 0 #9a1d5a66; }
+/* Second row: Routes and Enterable, smaller than Map and Secrets. */
+.p-views { margin-top: 10px; }
+.p-views button { height: 40px; justify-content: flex-start; gap: 8px; }
+.p-views button > svg { width: 17px; height: 17px; flex: none; }
+.p-views button span { font: 700 14px/1 var(--cond); letter-spacing: 0.12em; text-transform: uppercase; }
+.p-views b { margin-left: auto; }
+.p-views [data-tab="routes"][aria-selected="true"] { background: color-mix(in srgb, var(--accent) 22%, var(--ui-2)); border-color: var(--accent); color: var(--ink); }
+.p-views [data-tab="routes"] > svg { color: var(--accent); }
+.p-views [data-tab="enter"][aria-selected="true"] { background: color-mix(in srgb, var(--st-verified) 18%, var(--ui-2)); border-color: var(--st-verified); color: var(--ink); }
+.p-views [data-tab="enter"] > svg { color: var(--st-verified); }
+
+/* Routes tab */
+.route-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.route-card { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 2px 10px; align-items: center; text-align: left; padding: 10px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--ui-2); color: var(--ink); cursor: pointer; font: inherit; min-width: 0; }
+.route-card .mk { grid-row: span 2; }
+.route-card b { font: 700 14px/1.15 var(--cond); letter-spacing: 0.03em; min-width: 0; overflow-wrap: anywhere; }
+.route-card small { color: var(--muted); font-size: 12px; }
+.route-card:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.route-card[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--ui-2)); }
+.route-now { display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--ui-2)); }
+.route-now h3 { margin: 0; font: 700 20px/1.05 var(--title); font-synthesis: none; letter-spacing: 0.02em; }
+.route-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font: 600 13px/1 var(--cond); letter-spacing: 0.06em; text-transform: uppercase; }
+.route-meta b { color: var(--ink); }
+.route-now .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.k-list.route-stops { margin: 0; max-height: 340px; overflow: auto; overscroll-behavior: contain; }
+.k-list.route-stops button { grid-template-columns: auto minmax(0, 1fr) auto; }
+.stop-n { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--accent); color: #fff; font: 700 11px/1 var(--cond); }
+.route-stops .done .stop-n { background: var(--ui-3); }
+
+/* Enterable tab */
+.enter-sum { margin: 0; color: var(--muted); font-size: 13px; }
+.enter-sum b { color: var(--st-verified); font: 700 15px/1 var(--cond); }
+.k-list.enter-list { margin-left: 0; padding-left: 0; border-left: 0; }
+.k-list.enter-list button { grid-template-columns: auto minmax(0, 1fr) auto; }
+.enter-list .mk { width: 22px; height: 22px; }
 
 .search { position: relative; margin: 12px 18px 0; }
 .search input { width: 100%; padding: 11px 40px 11px 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--ui-2) no-repeat 12px 50% / 16px
