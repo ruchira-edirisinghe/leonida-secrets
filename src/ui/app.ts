@@ -26,6 +26,8 @@ export class App {
   private view!: MapView;
   /** Layers whose pin list is open, and groups folded shut, in the panel. */
   private openKinds = new Set<string>();
+  /** How many places each open layer list shows ("Show more" adds LIST_STEP), kept across re-renders. */
+  private listShown = new Map<string, number>();
   private closedGroups = new Set<string>();
   private hasLogo = false;
   private compassTick = () => {};
@@ -477,9 +479,14 @@ export class App {
         }, el("span", {}, label(p)), el("small", {}, p.area.split(", ")[0] ?? ""))));
       }
       const left = pins.length - from - LIST_STEP;
-      if (left > 0) list.append(el("li", { class: "k-step" }, el("button", { type: "button", class: "link-btn", onclick: () => add(from + LIST_STEP) }, `Show ${Math.min(left, LIST_STEP)} more of ${left.toLocaleString()}`)));
+      if (left > 0) list.append(el("li", { class: "k-step" }, el("button", {
+        type: "button", class: "link-btn",
+        onclick: () => { this.listShown.set(kindKey, from + 2 * LIST_STEP); add(from + LIST_STEP); },
+      }, `Show ${Math.min(left, LIST_STEP)} more of ${left.toLocaleString()}`)));
     };
-    add(0);
+    // Re-open at the length it had, so toggling a layer doesn't fold "Show more" back up.
+    const shown = this.listShown.get(kindKey) ?? LIST_STEP;
+    for (let from = 0; from < shown; from += LIST_STEP) add(from);
   }
 
   private saveBox() {
