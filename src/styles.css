@@ -236,16 +236,14 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Panel footer: who made the site, then the map credits in plain words. */
 .p-foot { display: grid; gap: 12px; padding: 14px 18px 18px; border-top: 1px solid var(--line); }
-.made-by { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 8px 12px 8px 8px; border-radius: 14px; color: var(--ink); text-decoration: none;
+.made-by { justify-self: start; display: inline-grid; grid-template-columns: auto auto auto; gap: 8px; align-items: center; padding: 3px 12px 3px 3px; border-radius: 99px; color: var(--ink); text-decoration: none;
   background: linear-gradient(var(--ui-2), var(--ui-2)) padding-box, linear-gradient(100deg, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent-2) 45%, transparent)) border-box;
   border: 1px solid transparent; transition: transform 0.2s cubic-bezier(.2,.8,.2,1), box-shadow 0.2s; }
 .made-by:hover { transform: translateY(-1px); box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 22%, transparent); }
-.mb-badge { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--sunset); color: #fff;
-  font: 700 15px/1 var(--cond); letter-spacing: 0.06em; text-shadow: 0 1px 0 #9a1d5a88; }
-.mb-text { display: grid; gap: 1px; min-width: 0; }
-.mb-text small { color: var(--muted); font: 700 11px/1.1 var(--cond); letter-spacing: 0.16em; text-transform: uppercase; }
-.mb-text b { font: 700 16px/1.15 var(--cond); letter-spacing: 0.04em; }
-.made-by > svg { width: 16px; height: 16px; color: var(--muted); transition: color 0.15s, transform 0.2s; }
+.mb-photo { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; display: block; box-shadow: 0 0 0 2px var(--ui-solid), 0 0 0 3px color-mix(in srgb, var(--accent-2) 70%, transparent); }
+.mb-text { color: var(--muted); font: 600 12px/1 var(--cond); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.mb-text b { color: var(--ink); font-weight: 700; }
+.made-by > svg { width: 14px; height: 14px; color: var(--muted); transition: color 0.15s, transform 0.2s; }
 .made-by:hover > svg { color: var(--accent); transform: translate(2px, -2px); }
 .foot-legal { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; text-wrap: pretty; }
 .foot-legal a, .attrib a { color: var(--ink); text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); }
