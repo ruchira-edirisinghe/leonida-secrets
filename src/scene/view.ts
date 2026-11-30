@@ -14,6 +14,8 @@ export interface ViewEvents {
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const POLAR_3D = 0.98;
 const POLAR_2D = 0.0001;
+/** How far past the outermost pins (map units, 1 = 32 m) the centre of the view may go. */
+const PAN_MARGIN = 24;
 
 export class MapView {
   readonly renderer: THREE.WebGLRenderer;
@@ -28,6 +30,8 @@ export class MapView {
   private screenDirty = true;
   private hoverIdx = -1;
   private v = new THREE.Vector3();
+  /** The area the centre of the view stays in, in world units, so you can't pan off into empty sea. */
+  private bounds = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 };
   showLabels = true;
 
   constructor(
@@ -67,6 +71,12 @@ export class MapView {
       this.labelEls.push({ el, pos: new THREE.Vector3(toWorldX(l.x), PIN_H + 3, toWorldZ(l.y)) });
     }
 
+    // Keep the view over Leonida: the box around every pin, plus a margin.
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of pins) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    if (pins.length) {
+      this.bounds = { minX: toWorldX(x0 - PAN_MARGIN), maxX: toWorldX(x1 + PAN_MARGIN), minZ: toWorldZ(y0 - PAN_MARGIN), maxZ: toWorldZ(y1 + PAN_MARGIN) };
+    }
     this.home(false);
     this.bindPointer();
     new ResizeObserver(() => this.resize()).observe(host);
@@ -132,6 +142,21 @@ export class MapView {
     this.tween = { from: [this.camera.position.clone(), this.controls.target.clone()], to: [cam, target], t0: performance.now(), dur };
   }
 
+  /** Pans and zooms that would take the centre of the view off the map stop at its edge. */
+  private keepInBounds() {
+    const t = this.controls.target, b = this.bounds;
+    if (b.minX === b.maxX) return;
+    const x = THREE.MathUtils.clamp(t.x, b.minX, b.maxX);
+    const z = THREE.MathUtils.clamp(t.z, b.minZ, b.maxZ);
+    if (x === t.x && z === t.z) return;
+    // Move the camera with the target so the view slides along the edge instead of turning.
+    this.camera.position.x += x - t.x;
+    this.camera.position.z += z - t.z;
+    t.x = x;
+    t.z = z;
+    this.screenDirty = true;
+  }
+
   private resize() {
     const w = this.host.clientWidth, h = this.host.clientHeight;
     if (!w || !h) return;
@@ -152,6 +177,7 @@ export class MapView {
       this.screenDirty = true;
     } else {
       this.controls.update();
+      this.keepInBounds();
     }
     const dist = this.camera.position.distanceTo(this.controls.target);
     const fog = this.scene.fog as THREE.Fog;
