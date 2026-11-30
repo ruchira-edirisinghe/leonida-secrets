@@ -1,5 +1,5 @@
 import { AUTHOR, DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
-import { countByKind, nearby, pinVisible, searchPins, secretGroup, secretMatches, SECRET_GROUPS, SECRET_VIEWS, unitsToMetres, youtubeQuery, type FilterState, type SecretView } from "../filters";
+import { countByKind, isUnnamed, nearby, pinVisible, searchPins, secretGroup, secretMatches, SECRET_GROUPS, SECRET_VIEWS, unitsToMetres, youtubeQuery, type FilterState, type SecretView } from "../filters";
 import type { PinLayer } from "../scene/pins";
 import { hasIconSet, markerDataUrl } from "../scene/markers";
 import { STATE } from "../scene/pins";
@@ -44,6 +44,7 @@ export class App {
       kinds: new Set(saved.kinds ?? DEFAULT_KINDS),
       secretView: (SECRET_VIEWS as readonly string[]).includes(saved.secretView) ? (saved.secretView as SecretView) : "all",
       hideFound: saved.hideFound,
+      hideUnnamed: saved.hideUnnamed,
       found: new Set(saved.found),
     };
   }
@@ -66,6 +67,7 @@ export class App {
     this.saved.kinds = [...this.filter.kinds];
     this.saved.secretView = this.filter.secretView;
     this.saved.hideFound = this.filter.hideFound;
+    this.saved.hideUnnamed = this.filter.hideUnnamed;
     save(this.saved);
   }
 
@@ -366,6 +368,7 @@ export class App {
     const trackable = present.filter((k) => k.pinnable && k.key !== "secret");
     let total = 0, found = 0;
     for (const k of trackable) { const c = counts.get(k.key)!; total += c.total; found += c.found; }
+    const unnamed = this.data.pins.filter(isUnnamed).length;
     const setKinds = (keys: string[], on: boolean) => {
       for (const k of keys) on ? this.filter.kinds.add(k) : this.filter.kinds.delete(k);
       this.refresh();
@@ -391,6 +394,7 @@ export class App {
         el("button", { type: "button", class: "mini-btn", onclick: () => setKinds(present.map((k) => k.key), true) }, "Show all"),
         el("button", { type: "button", class: "mini-btn", onclick: () => setKinds(present.map((k) => k.key), false) }, "Hide all"),
         this.checkbox("hide-found", "Hide found", this.filter.hideFound, (on) => { this.filter.hideFound = on; this.persist(); this.applyStates(); }),
+        this.checkbox("hide-unnamed", `Hide unnamed (${unnamed.toLocaleString()})`, this.filter.hideUnnamed, (on) => { this.filter.hideUnnamed = on; this.persist(); this.applyStates(); }),
         this.checkbox("show-labels", "Place names", this.saved.labels, (on) => { this.saved.labels = on; this.view.showLabels = on; save(this.saved); }),
       ),
       ...groups.filter((x): x is HTMLElement => !!x),
@@ -441,7 +445,7 @@ export class App {
         list.append(el("li", {}, el("button", {
           type: "button", class: this.filter.found.has(p.id) ? "done" : "",
           onclick: () => {
-            if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.hideFound = false; this.filter.secretView = "all"; this.persist(); }
+            if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.hideFound = false; this.filter.secretView = "all"; if (isUnnamed(p)) this.filter.hideUnnamed = false; this.persist(); }
             this.select(p, true);
           },
         }, el("span", {}, label(p)), el("small", {}, p.area.split(", ")[0] ?? ""))));
@@ -559,7 +563,7 @@ export class App {
     const m = location.hash.match(/^#pin=(.+)$/);
     const p = m && this.pinById.get(decodeURIComponent(m[1]));
     if (p && p.id !== this.selected?.id) {
-      if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.secretView = "all"; this.filter.hideFound = false; }
+      if (!pinVisible(p, this.filter)) { this.filter.kinds.add(p.kind); this.filter.secretView = "all"; this.filter.hideFound = false; if (isUnnamed(p)) this.filter.hideUnnamed = false; }
       this.select(p, true);
     }
   }
@@ -830,6 +834,7 @@ export class App {
           row([k("+")], "Lists every place in that layer. Tap one to fly there."),
           row([k("Show all"), k("Hide all")], "Switch every layer at once."),
           row([k("Hide found")], "Hides the places you've ticked off."),
+          row([k("Hide unnamed")], "Hides buildings and places the map data has no name for."),
         ]),
         step(3, "sparkle", "Hunt secrets", [
           row([k("Secrets tab")], "Easter eggs, mysteries and myths, grouped by theme."),

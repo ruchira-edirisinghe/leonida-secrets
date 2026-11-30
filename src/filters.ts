@@ -10,8 +10,13 @@ export interface FilterState {
   /** Which secrets to show (applies to secret pins only). */
   secretView: SecretView;
   hideFound: boolean;
+  /** Hide places the data has no name for ("Unnamed building (like ...)"), mostly buildings. */
+  hideUnnamed: boolean;
   found: Set<string>;
 }
+
+/** Places the data has no name for are called "Unnamed <type> (like <similar place>)". */
+export const isUnnamed = (p: Pin) => p.name.startsWith("Unnamed");
 
 /** Does a secret fit a quick view? `placed` is false for secrets nobody has located yet. */
 export function secretMatches(s: SecretInfo, placed: boolean, view: SecretView): boolean {
@@ -52,6 +57,7 @@ export function pinVisible(p: Pin, f: FilterState): boolean {
   if (!f.kinds.has(p.kind)) return false;
   if (p.kind === "secret" && !secretMatches(p, true, f.secretView)) return false;
   if (f.hideFound && f.found.has(p.id)) return false;
+  if (f.hideUnnamed && isUnnamed(p)) return false;
   return true;
 }
 
