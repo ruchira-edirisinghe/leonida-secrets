@@ -46,7 +46,7 @@ async function start() {
       layer,
       pins.pins,
       world,
-      { onSelect: (p) => app.select(p), onHover: (p, x, y) => app.hover(p, x, y) },
+      { onSelect: (p) => app.select(p), onHover: (p, x, y) => app.hover(p, x, y), onCamera: () => app.cameraMoved() },
     );
     app.attach(view);
     loading.remove();

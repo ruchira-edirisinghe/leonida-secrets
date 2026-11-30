@@ -17,6 +17,7 @@ export const tileAt = (u: number, v: number, z: number): [number, number] => [Ma
 
 const BASE_Z = 2;
 const MAX_LOADS = 8;
+const UPLOADS_PER_FRAME = 2;
 const MAX_CACHED = 500;
 /** A tile is split into its four children once it covers more than this many screen pixels. */
 const SPLIT_PX = 360;
@@ -93,6 +94,8 @@ export class TileGround {
   private loading = 0;
   private frame = 0;
   private dirty = true;
+  /** Tiles that finished downloading, turned into textures a few per frame so uploads don't stall the frame. */
+  private arrived: { e: Entry; bitmap: ImageBitmap }[] = [];
   private lastCam = new THREE.Matrix4();
   private frustum = new THREE.Frustum();
   private box = new THREE.Box3();
@@ -141,9 +144,9 @@ export class TileGround {
             this.ocean.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
             this.applyTint();
           }
-          if (--pending % 12 === 0 || pending === 0) baseTex.needsUpdate = true;
+          if (--pending % 12 === 0 || pending === 0) { baseTex.needsUpdate = true; this.dirty = true; }
         };
-        img.onerror = () => { if (--pending === 0) baseTex.needsUpdate = true; };
+        img.onerror = () => { if (--pending === 0) { baseTex.needsUpdate = true; this.dirty = true; } };
         img.src = this.tileUrl(BASE_Z, x, y);
       }
     }
@@ -174,9 +177,15 @@ export class TileGround {
     return !!r && x >= r[0][0] && x <= r[1][0] && y >= r[0][1] && y <= r[1][1];
   }
 
+  /** True when update() has work to do even if the camera didn't move (tiles arrived, or more are wanted). */
+  wantsUpdate() {
+    return this.dirty || this.arrived.length > 0;
+  }
+
   /** Picks the tiles to show for this camera and loads what's missing. Cheap when nothing moved. */
   update(camera: THREE.PerspectiveCamera, viewportH: number) {
     this.frame++;
+    this.upload();
     if (!this.dirty && camera.matrixWorld.equals(this.lastCam)) return;
     this.lastCam.copy(camera.matrixWorld);
     this.dirty = false;
@@ -223,8 +232,35 @@ export class TileGround {
       if (this.loading >= MAX_LOADS) break;
       this.load(e);
     }
-    if (queue.length) this.dirty = true; // keep going until everything wanted is in
+    // Keep going while tiles we want can still be started (the rest restart the loop when they arrive).
+    if (queue.length > 0 && this.loading < MAX_LOADS) this.dirty = true;
     this.evict();
+  }
+
+  /** At most UPLOADS_PER_FRAME new tiles become textures per frame, so a burst of downloads doesn't cause a hitch. */
+  private upload() {
+    for (const { e, bitmap } of this.arrived.splice(0, UPLOADS_PER_FRAME)) {
+      if (!this.entries.has(e.key)) { bitmap.close(); continue; }
+      const tex = new THREE.Texture(bitmap as unknown as HTMLImageElement);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = this.anisotropy;
+      tex.flipY = false; // already flipped by the loader
+      tex.needsUpdate = true;
+      const mat = withNight(new THREE.MeshBasicMaterial({ map: tex, color: this.tint, depthTest: false }));
+      const mesh = new THREE.Mesh(this.geo, mat);
+      const S = tileUnits(e.z);
+      mesh.scale.set(S, 1, S);
+      mesh.position.set(e.x * S + S / 2 - CX, 0, e.y * S + S / 2 - CY);
+      mesh.renderOrder = -140 + e.z;
+      mesh.visible = false;
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
+      this.group.add(mesh);
+      e.tex = tex;
+      e.mesh = mesh;
+      e.state = "ready";
+      this.dirty = true;
+    }
   }
 
   private entry(z: number, x: number, y: number): Entry {
@@ -245,30 +281,13 @@ export class TileGround {
       (bitmap) => {
         this.loading--;
         if (!this.entries.has(e.key)) { bitmap.close(); return; }
-        const tex = new THREE.Texture(bitmap as unknown as HTMLImageElement);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = this.anisotropy;
-        tex.flipY = false; // already flipped by the loader
-        tex.needsUpdate = true;
-        const mat = withNight(new THREE.MeshBasicMaterial({ map: tex, color: this.tint, depthTest: false }));
-        const mesh = new THREE.Mesh(this.geo, mat);
-        const S = tileUnits(e.z);
-        mesh.scale.set(S, 1, S);
-        mesh.position.set(e.x * S + S / 2 - CX, 0, e.y * S + S / 2 - CY);
-        mesh.renderOrder = -140 + e.z;
-        mesh.visible = false;
-        mesh.matrixAutoUpdate = false;
-        mesh.updateMatrix();
-        this.group.add(mesh);
-        e.tex = tex;
-        e.mesh = mesh;
-        e.state = "ready";
-        this.dirty = true;
+        this.arrived.push({ e, bitmap });
       },
       undefined,
       () => {
         this.loading--;
         e.state = "error";
+        this.dirty = true;
       },
     );
   }

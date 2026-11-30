@@ -13,7 +13,7 @@
 
 :root {
   --bg: #120a20;
-  --ui: #1b1030f2;
+  --ui: #1b1030f7;
   --ui-solid: #1b1030;
   --ui-2: #271a42;
   --ui-3: #33234f;
@@ -58,7 +58,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
 #app { position: relative; height: 100dvh; overflow: hidden; }
 
 /* ---------- view pills (2D/3D, day/dusk) ---------- */
-.seg { display: flex; padding: 3px; border-radius: 12px; background: var(--ui); border: 1px solid var(--line); box-shadow: 0 8px 24px #05010d55; backdrop-filter: blur(10px); }
+.seg { display: flex; padding: 3px; border-radius: 12px; background: var(--ui); border: 1px solid var(--line); box-shadow: 0 8px 24px #05010d55; }
 .seg button { padding: 7px 12px; border: 0; border-radius: 9px; background: none; cursor: pointer; font: 700 13px/1 var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--cta); color: var(--cta-ink); }
@@ -85,7 +85,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .panel {
   position: absolute; z-index: 5; top: var(--gap); bottom: var(--gap); left: max(var(--gap), env(safe-area-inset-left));
   width: var(--panel-w); display: flex; flex-direction: column; min-height: 0;
-  background: var(--ui); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); backdrop-filter: blur(14px);
+  background: var(--ui); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow);
   transition: transform 0.3s cubic-bezier(.2,.8,.2,1), visibility 0s;
 }
 #app.panel-collapsed .panel { transform: translateX(calc(-100% - 2 * var(--gap))); visibility: hidden; transition: transform 0.3s cubic-bezier(.2,.8,.2,1), visibility 0s 0.3s; }
@@ -107,7 +107,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .p-icon svg { width: 18px; height: 18px; transition: transform 0.25s; }
 
 .panel-open { position: absolute; z-index: 5; top: var(--gap); left: max(var(--gap), env(safe-area-inset-left)); display: flex; align-items: center; gap: 4px;
-  padding: 6px 8px 6px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--ui); box-shadow: var(--shadow); backdrop-filter: blur(12px); cursor: pointer; }
+  padding: 6px 8px 6px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--ui); box-shadow: var(--shadow); cursor: pointer; }
 .panel-open:hover { border-color: var(--accent); }
 .panel-open .po-logo { height: 32px; width: auto; }
 .panel-open svg { width: 20px; height: 20px; }
@@ -266,24 +266,14 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
 .stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .labels { position: absolute; inset: 0; pointer-events: none; }
 /* Map names, biggest first: regions, counties, towns, districts, landmarks, places. labels.ts decides which fit. */
-.map-label { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.18s;
-  --halo: #1b1030; color: #fff; text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 1px 6px color-mix(in srgb, var(--halo) 80%, transparent); }
-.map-label.on { opacity: 1; }
-.map-label.region { font: 700 26px/1 var(--title); font-synthesis: none; letter-spacing: 0.02em; color: #ffe3f1;
-  text-shadow: 0 0 2px var(--halo), 0 2px 0 #9a1d5a, 0 0 18px #ff4fa088; }
-.map-label.county { font: 700 12px/1 var(--cond); letter-spacing: 0.34em; text-transform: uppercase; color: #ffc4e1; }
-.map-label.town { font: 700 15px/1 var(--cond); letter-spacing: 0.12em; text-transform: uppercase; }
-.map-label.district { font: 700 12px/1 var(--cond); letter-spacing: 0.16em; text-transform: uppercase; color: #f3e6ff; }
-.map-label.landmark { font: 600 12.5px/1.1 var(--font); color: #ffd8ea; }
-.map-label.place { font: 500 11.5px/1.1 var(--font); color: #efe6f7; }
-.map-label.landmark::before, .map-label.place::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 4px; border-radius: 50%;
-  vertical-align: 2px; background: currentColor; box-shadow: 0 0 0 1.5px var(--halo); }
+/* Map names are drawn on this canvas by labels.ts (biggest first: regions, counties, towns, districts, landmarks, places). */
+.labels-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .tip { position: absolute; left: 0; top: 0; display: grid; padding: 7px 11px; border-radius: 10px; background: var(--ui-solid); border: 1px solid var(--line); pointer-events: none; max-width: 280px; box-shadow: var(--shadow); z-index: 3; }
 .tip b { font: 700 15px/1.15 var(--cond); letter-spacing: 0.03em; text-transform: uppercase; }
 .tip small { color: var(--muted); }
 /* Attribution: in the panel footer while the panel is open, on the map when it's folded away. */
 .attrib { display: none; position: absolute; left: max(var(--gap), env(safe-area-inset-left)); bottom: max(var(--gap), env(safe-area-inset-bottom)); margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted);
-  background: var(--ui); border: 1px solid var(--line); padding: 7px 12px; border-radius: 10px; backdrop-filter: blur(10px); max-width: calc(100% - 420px); }
+  background: var(--ui); border: 1px solid var(--line); padding: 7px 12px; border-radius: 10px; max-width: calc(100% - 420px); }
 .attrib .foot-link { font-size: 12px; }
 #app.panel-collapsed .attrib { display: block; }
 .loading { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; gap: 14px; justify-items: center; background: var(--bg); color: var(--muted); font: 600 15px var(--cond); letter-spacing: 0.14em; text-transform: uppercase; }

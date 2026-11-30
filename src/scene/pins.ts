@@ -12,6 +12,8 @@ uniform float uDpr;
 uniform float uScale;
 uniform float uViewH;
 uniform float uLift;
+/** 1 for the halo layer: only the selected pin gets one. */
+uniform float uOnlySelected;
 varying vec3 vColor;
 varying float vIcon;
 varying float vState;
@@ -20,7 +22,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   float s = aSize * uScale;
   if (aState > 1.5) s = aSize * max(uScale, 0.9) * 1.45;
-  if (aState < -0.5) { s = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
+  if (aState < -0.5 || (uOnlySelected > 0.5 && aState < 1.5)) { s = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
   gl_PointSize = s * uDpr;
   // Anchor the marker's tip, not its centre, on the spot: lift the sprite by half its height on screen.
   gl_Position.y += uLift * (s * uDpr / uViewH) * gl_Position.w;
@@ -49,6 +51,10 @@ export interface PinLayer {
   positions: Float32Array;
   state: Float32Array;
   setStates(fn: (p: Pin, i: number) => number): void;
+  /** True once after setStates changed something, so the view knows to draw a frame. */
+  takeChanges(): boolean;
+  /** A pin is selected, so its pulse animates. */
+  readonly pulsing: boolean;
   tick(t: number, cameraDistance: number): void;
   setDpr(d: number): void;
   setViewport(heightPx: number): void;
@@ -88,15 +94,16 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
 
   const uniforms = {
     uAtlas: { value: makeMarkerAtlas(kinds) }, uDpr: { value: 1 }, uScale: { value: 1 }, uTime: { value: 0 },
-    uViewH: { value: 800 }, uLift: { value: 0 },
+    uViewH: { value: 800 }, uLift: { value: 0 }, uOnlySelected: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: MARKER_FRAG, uniforms, transparent: true, depthTest: false, depthWrite: false });
   const points = new THREE.Points(geo, mat);
   points.renderOrder = 10;
   points.frustumCulled = false;
 
-  // Pulsing halo, secrets only: a second point cloud sharing the same buffers.
-  const haloSizes = new Float32Array(n).map((_, i) => (pins[i].kind === "secret" ? 84 : 0));
+  // Pulsing halo around the selected pin only (secrets already glow in their icon), so an idle map needs no redraws.
+  // A second point cloud sharing the same buffers.
+  const haloSizes = new Float32Array(n).fill(84);
   const haloGeo = new THREE.BufferGeometry();
   haloGeo.setAttribute("position", geo.getAttribute("position"));
   haloGeo.setAttribute("aColor", geo.getAttribute("aColor"));
@@ -104,20 +111,33 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
   haloGeo.setAttribute("aState", stateAttr);
   haloGeo.setAttribute("aSize", new THREE.BufferAttribute(haloSizes, 1));
   // Markers are centred on their spot, so the halo is too.
-  const haloUniforms = { ...uniforms, uLift: { value: 0 } };
+  const haloUniforms = { ...uniforms, uLift: { value: 0 }, uOnlySelected: { value: 1 } };
   const haloMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HALO_FRAG, uniforms: haloUniforms, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
   const halo = new THREE.Points(haloGeo, haloMat);
   halo.renderOrder = 9;
   halo.frustumCulled = false;
 
+  let changed = true;
+  let selected = false;
   return {
     points,
     halo,
     positions,
     state,
+    get pulsing() { return selected; },
     setStates(fn) {
-      for (let i = 0; i < n; i++) state[i] = fn(pins[i], i);
-      stateAttr.needsUpdate = true;
+      selected = false;
+      for (let i = 0; i < n; i++) {
+        const s = fn(pins[i], i);
+        if (s !== state[i]) { state[i] = s; changed = true; }
+        if (s === STATE.selected) selected = true;
+      }
+      if (changed) stateAttr.needsUpdate = true;
+    },
+    takeChanges() {
+      const c = changed;
+      changed = false;
+      return c;
     },
     tick(t, dist) {
       uniforms.uTime.value = t;
