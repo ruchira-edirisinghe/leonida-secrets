@@ -6,7 +6,7 @@ import { STATE } from "../scene/pins";
 import type { MapView } from "../scene/view";
 import { exportProgress, importProgress, save, type Saved } from "../store";
 import { STATUS_LABEL, type Credits, type Kind, type Pin, type PinData, type SecretInfo, type Status, type Unplaced } from "../types";
-import { el, hostOf, link, safeUrl } from "./dom";
+import { el, hostOf, icon, link, safeUrl } from "./dom";
 
 const STATUS_ORDER: Status[] = ["verified", "multi", "single", "myth", "debunked"];
 type Tab = "secrets" | "layers" | "progress";
@@ -108,8 +108,14 @@ export class App {
     });
     document.addEventListener("keydown", (e) => {
       const typing = (e.target as HTMLElement).closest("input, textarea");
-      if (e.key === "/" && !typing) { e.preventDefault(); search.focus(); }
-      if (e.key === "Escape" && !typing) this.select(null);
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "/") { e.preventDefault(); search.focus(); }
+      if (e.key === "Escape") this.select(null);
+      // Shortcuts shown on the detail card's buttons.
+      const k = e.key.toLowerCase();
+      if (this.selected && (k === "f" || k === "m" || k === "c")) {
+        this.root.querySelector<HTMLButtonElement>(`#detail [data-key="${k}"]`)?.click();
+      }
     });
 
     const m2 = this.q<HTMLButtonElement>("#mode-2d"), m3 = this.q<HTMLButtonElement>("#mode-3d");
@@ -419,92 +425,132 @@ export class App {
   private showDetail(p: Pin | null, unplaced?: Unplaced) {
     const box = this.q<HTMLElement>("#detail");
     const info: SecretInfo & { id: string } = p ?? unplaced!;
-    const kind = p ? this.kindByKey.get(p.kind) : this.kindByKey.get("secret");
+    const kindKey = p?.kind ?? "secret";
+    const kind = this.kindByKey.get(kindKey);
     const isSecret = !p || p.kind === "secret";
     const title = info.title ?? p?.name ?? "";
+    const clips = info.clips ?? [];
+    const close = () => (p ? this.select(null) : (box.hidden = true));
+    const ytSearch = p ? `https://www.youtube.com/results?search_query=${encodeURIComponent(`GTA 6 ${title} ${p.area.split(", ")[0] ?? ""}`.trim())}` : "";
+
+    // Media: the first clip as a click-to-play preview (the player only loads on click), or a sunset banner.
+    let media: HTMLElement;
+    if (clips.length) {
+      const c = clips[0];
+      const holder = el("div", { class: "d-media" });
+      const start = Math.floor(c.start ?? 0);
+      const play = () => holder.replaceChildren(el("iframe", {
+        src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.youtube)}?start=${start}&autoplay=1&rel=0`,
+        title: c.title ?? `Clip of ${title}`, allow: "autoplay; encrypted-media; picture-in-picture", allowfullscreen: true,
+        referrerpolicy: "strict-origin-when-cross-origin",
+      }));
+      holder.append(
+        el("img", { src: `https://i.ytimg.com/vi/${encodeURIComponent(c.youtube)}/hqdefault.jpg`, alt: "", loading: "lazy" }),
+        el("span", { class: "shade" }),
+        el("span", { class: "media-chip top" }, `YouTube${c.channel ? ` · ${c.channel}` : ""}`),
+        ...(start ? [el("span", { class: "media-chip bottom" }, `Where it is · ${Math.floor(start / 60)}:${String(start % 60).padStart(2, "0")}`)] : []),
+        el("button", { type: "button", class: "play", "aria-label": `Play the clip of ${title}`, onclick: play }, icon("play")),
+      );
+      media = holder;
+    } else {
+      media = el("div", { class: "d-banner" },
+        el("span", { class: "sun" }),
+        ytSearch && el("a", { class: "btn small yt", href: ytSearch, target: "_blank", rel: "noopener noreferrer" }, icon("play"), "Find videos on YouTube"),
+      );
+    }
+
+    const tags: (HTMLElement | false)[] = [
+      el("span", { class: "tag" }, kind?.name ?? "Secret"),
+      isSecret && el("span", { class: `pill st-${info.status ?? "single"}` }, STATUS_LABEL[info.status ?? "single"]),
+      el("span", { class: "tag dim" }, p?.precision === "landmark" ? "Approximate spot" : p ? "Exact spot" : "No location yet"),
+      !!p && this.filter.found.has(p.id) && el("span", { class: "pill st-verified" }, "Found"),
+    ];
+
+    const sec = (label: string, ...body: (HTMLElement | string | false | null | undefined)[]) =>
+      el("section", { class: "d-sec" }, el("h3", {}, label), ...body.filter((b): b is HTMLElement | string => !!b));
 
     const parts: (HTMLElement | false)[] = [];
-    parts.push(
-      el("header", { class: "d-head" },
-        el("span", { class: "dot big", style: `--c:${kind?.colour}` }, kind?.icon ?? ""),
-        el("div", {},
-          el("h2", { id: "detail-title" }, title),
-          el("p", { class: "d-meta" }, [p?.type, p?.area].filter(Boolean).join(" · ") || "Location unknown"),
-        ),
-        el("button", { type: "button", class: "icon-btn close", "aria-label": "Close", onclick: () => (p ? this.select(null) : (box.hidden = true)) }, "✕"),
-      ),
-    );
-
-    if (isSecret) {
-      const st = info.status ?? "single";
-      parts.push(el("div", { class: "d-status" },
-        el("span", { class: `pill st-${st}` }, STATUS_LABEL[st]),
-        el("small", {}, p?.precision === "exact" ? "Exact spot" : p?.precision === "landmark" ? `Placed next to ${p.near?.name}. The exact spot isn't published yet.` : "No location published yet"),
-      ));
+    // Location
+    let where = p ? [p.area, p.precision === "landmark" && p.near ? `next to ${p.near.name}` : ""].filter(Boolean).join(", ") : "";
+    if (p && !where) {
+      // No area in the source: name the closest named place instead.
+      const place = nearby(this.data.pins.filter((x) => this.kindByKey.get(x.kind)?.group === "Places" && !x.name.startsWith("Unnamed")), p, 40, 1)[0];
+      if (place) where = `About ${unitsToMetres(place.d)} m from ${place.p.name}${place.p.area ? `, ${place.p.area}` : ""}`;
     }
-
+    parts.push(sec("Location", el("p", {}, where || (p ? "Marked on the map; the source names no area." : "Reported, but nobody has published where yet."))));
+    // What it is
     const text = info.summary || p?.desc;
-    if (text) parts.push(el("p", { class: "d-text" }, text));
-    if (info.summary && p?.desc && p.desc !== info.summary) parts.push(el("p", { class: "d-text muted" }, `Open GTA 6 Map says: ${p.desc}`));
-    if (info.how) parts.push(el("div", { class: "d-how" }, el("h3", {}, "How to find it"), el("p", {}, info.how)));
-    if (p?.real) parts.push(el("p", { class: "d-real" }, el("b", {}, "Real-life inspiration: "), p.real));
-
-    // Video proof
-    const clips = info.clips ?? [];
-    if (isSecret) {
-      parts.push(el("div", { class: "d-clips" },
-        el("h3", {}, "Video proof"),
-        ...(clips.length
-          ? clips.map((c) => el("figure", {},
-              el("iframe", {
-                src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.youtube)}?start=${Math.floor(c.start ?? 0)}&rel=0`,
-                title: c.title ?? `Clip of ${title}`, loading: "lazy", allow: "encrypted-media; picture-in-picture", allowfullscreen: true,
-                referrerpolicy: "strict-origin-when-cross-origin",
-              }),
-              el("figcaption", {}, c.title ?? "", c.channel ? ` · ${c.channel}` : ""),
-            ))
-          : [el("p", { class: "hint" }, "No clip yet. A clip that shows it in-game moves this to Verified.")]),
+    if (text) parts.push(sec("What it is", el("p", {}, text),
+      info.summary && p?.desc && p.desc !== info.summary ? el("p", { class: "muted" }, `Open GTA 6 Map says: ${p.desc}`) : false));
+    if (info.how) parts.push(sec("How to get there", el("p", {}, info.how)));
+    if (p?.real) parts.push(sec("Real-life inspiration", el("p", {}, p.real)));
+    // Videos
+    const moreClips = clips.slice(1);
+    if (isSecret || moreClips.length || ytSearch) {
+      parts.push(sec("Videos",
+        moreClips.length ? el("div", { class: "d-clips" }, ...moreClips.map((c) =>
+          el("a", { class: "clip-row", href: `https://www.youtube.com/watch?v=${encodeURIComponent(c.youtube)}&t=${Math.floor(c.start ?? 0)}s`, target: "_blank", rel: "noopener noreferrer" },
+            el("img", { src: `https://i.ytimg.com/vi/${encodeURIComponent(c.youtube)}/mqdefault.jpg`, alt: "", loading: "lazy" }),
+            el("span", {}, c.title ?? "Clip", c.channel ? el("small", {}, c.channel) : false),
+          ))) : false,
+        isSecret && !clips.length ? el("p", { class: "muted" }, "No clip yet. A clip that shows it in-game moves this to Verified.") : false,
+        ytSearch && clips.length ? link(ytSearch, "More videos on YouTube ↗", "ext") : false,
       ));
     }
-
-    if (p?.shot) parts.push(el("p", {}, link(p.shot, "View screenshot on Open GTA 6 Map ↗", "ext")));
-
-    // Related & nearby
+    if (p?.shot) parts.push(sec("Screenshot", link(p.shot, "View it on Open GTA 6 Map ↗", "ext")));
+    // Connected & nearby
     const related = (info.related ?? []).map((id) => this.pinById.get(id)).filter((x): x is Pin => !!x);
-    if (related.length) parts.push(el("div", { class: "d-related" }, el("h3", {}, "Connected"), this.pinButtons(related)));
+    if (related.length) parts.push(sec("Connected", this.pinButtons(related)));
     if (p) {
-      const near = nearby(this.data.pins.filter((x) => pinVisible(x, this.filter) || x.kind === "secret"), p, NEARBY_RADIUS, 8);
-      if (near.length) parts.push(el("div", { class: "d-related" }, el("h3", {}, "Nearby"), this.pinButtons(near.map((n) => n.p), near.map((n) => `${unitsToMetres(n.d)} m`))));
-    }
-
-    // Your stuff
-    if (p) {
-      const pinnable = this.kindByKey.get(p.kind)?.pinnable;
-      const found = this.filter.found.has(p.id);
-      const notes = el("textarea", { id: "pin-notes", rows: 2, placeholder: "Your notes (saved in this browser)", maxlength: 2000 }) as HTMLTextAreaElement;
+      const near = nearby(this.data.pins.filter((x) => pinVisible(x, this.filter) || x.kind === "secret"), p, NEARBY_RADIUS, 6);
+      if (near.length) parts.push(sec("Nearby", this.pinButtons(near.map((n) => n.p), near.map((n) => `${unitsToMetres(n.d)} m`))));
+      const notes = el("textarea", { id: "pin-notes", rows: 2, placeholder: "Saved in this browser only", maxlength: 2000 }) as HTMLTextAreaElement;
       notes.value = this.saved.notes[p.id] ?? "";
       notes.addEventListener("input", () => { notes.value.trim() ? (this.saved.notes[p.id] = notes.value) : delete this.saved.notes[p.id]; save(this.saved); });
-      const shareMsg = el("span", { class: "hint", role: "status" });
-      parts.push(el("div", { class: "d-actions" },
-        pinnable && el("button", {
-          type: "button", class: `btn${found ? " on" : ""}`, "aria-pressed": String(found),
+      parts.push(sec("Your notes", notes));
+    }
+    parts.push(this.sourcesBlock(p, info, title));
+
+    // Actions, with the keyboard shortcut on each button
+    const msg = el("span", { class: "status-msg", role: "status" });
+    const actions = el("footer", { class: "d-actions" });
+    if (p) {
+      const found = this.filter.found.has(p.id);
+      const pinnable = this.kindByKey.get(p.kind)?.pinnable;
+      actions.append(
+        pinnable ? el("button", {
+          type: "button", class: `btn${found ? " on" : ""}`, "aria-pressed": String(found), "data-key": "f",
           onclick: () => { found ? this.filter.found.delete(p.id) : this.filter.found.add(p.id); this.persist(); this.applyStates(); this.showDetail(p); if (this.tab !== "layers") this.renderSide(); },
-        }, found ? "✓ Found" : "Mark as found"),
+        }, found ? "Found" : "Mark as found", el("kbd", {}, "F")) : "",
+        el("button", { type: "button", class: "btn ghost", "data-key": "m", onclick: () => this.view.flyToPin(p) }, "On the map", el("kbd", {}, "M")),
         el("button", {
-          type: "button", class: "btn ghost",
+          type: "button", class: "btn ghost", "data-key": "c",
           onclick: async () => {
             const url = `${location.origin}${location.pathname}#pin=${encodeURIComponent(p.id)}`;
-            try { await navigator.clipboard.writeText(url); shareMsg.textContent = "Link copied"; } catch { shareMsg.textContent = url; }
+            try { await navigator.clipboard.writeText(url); msg.textContent = "Link copied."; } catch { msg.textContent = url; }
           },
-        }, "Copy link"),
-        shareMsg,
-      ), notes);
+        }, "Copy link", el("kbd", {}, "C")),
+        msg,
+      );
     }
 
-    parts.push(this.sourcesBlock(p, info, title));
-    box.replaceChildren(...parts.filter((x): x is HTMLElement => !!x));
+    box.replaceChildren(
+      el("div", { class: "d-scroll" },
+        media,
+        el("div", { class: "d-body" },
+          el("header", { class: "d-head" },
+            this.marker(kindKey, true),
+            el("h2", { id: "detail-title" }, title),
+            el("button", { type: "button", class: "close", "aria-label": "Close", onclick: close }, icon("x")),
+          ),
+          el("div", { class: "d-tags" }, ...tags.filter((t): t is HTMLElement => !!t)),
+          ...parts.filter((x): x is HTMLElement => !!x),
+        ),
+      ),
+      ...(p ? [actions] : []),
+    );
     box.hidden = false;
-    box.scrollTop = 0;
+    (box.firstElementChild as HTMLElement).scrollTop = 0;
   }
 
   private pinButtons(pins: Pin[], extra?: string[]) {
@@ -531,7 +577,7 @@ export class App {
     const issue = REPO_URL
       ? `${REPO_URL}/issues/new?title=${encodeURIComponent(`Fix: ${title}`)}&body=${encodeURIComponent(`Pin: ${info.id}\n\nWhat's wrong or missing:\n\nSource or clip (link):\n`)}`
       : "";
-    return el("footer", { class: "d-sources" },
+    return el("section", { class: "d-sec d-sources" },
       el("h3", {}, "Sources"),
       el("ul", {}, ...items),
       issue && link(issue, "Suggest a fix or add a clip ↗", "ext"),
