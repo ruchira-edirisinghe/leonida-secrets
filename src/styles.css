@@ -524,6 +524,23 @@ a.src-badge:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
   .m-foot .btn { flex: 1; }
   .guide .m-foot > span { display: none; }
 }
+/* ---------- motion: navigation transitions ---------- */
+.side-body.switching > .tab { animation: tab-in 0.34s cubic-bezier(.2,.8,.2,1); }
+@keyframes tab-in { from { opacity: 0; transform: translateX(12px); } }
+.grp-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.3s cubic-bezier(.2,.8,.2,1), opacity 0.22s; }
+.grp-body.shut { grid-template-rows: 0fr; opacity: 0; }
+.grp-inner { min-height: 0; overflow: hidden; padding: 1px; margin: -1px; }
+.k-list:not([hidden]), .search-results:not([hidden]) { animation: drop-in 0.22s cubic-bezier(.2,.8,.2,1); }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-6px); } }
+.detail.closing { animation: card-out 0.18s ease-in forwards; pointer-events: none; }
+@keyframes card-out { to { opacity: 0; transform: translateY(10px) scale(0.985); } }
+.detail.swap .d-scroll { animation: swap-in 0.28s cubic-bezier(.2,.8,.2,1); }
+@keyframes swap-in { from { opacity: 0; transform: translateY(8px); } }
+.tip:not([hidden]) { animation: fade-in 0.12s ease-out; }
+.btn, .chip, .mini-btn, .m-chip, .k-more, .k-toggle, .p-icon, .seg button, .ctl-stack button, .row, .p-tabs button { transition-property: transform, background, color, border-color, box-shadow; transition-duration: 0.15s; }
+.btn:active, .chip:active, .mini-btn:active, .m-chip:active, .k-more:active, .p-icon:active, .seg button:active, .ctl-stack button:active, .p-tabs button:active { transform: scale(0.96); }
+.row:active, .k-toggle:active { transform: scale(0.99); }
+
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
 /* Keep the map controls clear of the open detail card on wide screens. */
 @media (min-width: 821px) {
