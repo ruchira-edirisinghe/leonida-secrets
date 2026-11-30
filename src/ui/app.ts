@@ -29,6 +29,8 @@ export class App {
   private closedGroups = new Set<string>();
   private hasLogo = false;
   private compassTick = () => {};
+  private switchTimer = 0;
+  private closeTimer = 0;
   private phone = window.matchMedia("(max-width: 820px)");
 
   constructor(
@@ -58,8 +60,11 @@ export class App {
     this.applyStates();
     this.openFromHash();
     window.addEventListener("hashchange", () => this.openFromHash());
-    // First visit: the quick guide, unless a shared link opened a pin.
-    if (!this.saved.guideSeen && !this.selected) setTimeout(() => this.openGuide(), 700);
+  }
+
+  /** After the intro: on the first visit, the quick guide (unless a shared link opened a pin). */
+  welcome() {
+    if (!this.saved.guideSeen && !this.selected) setTimeout(() => this.openGuide(), 900);
   }
 
   // ---------- persistence ----------
@@ -166,9 +171,17 @@ export class App {
     this.root.querySelectorAll("[data-open-credits]").forEach((b) => b.addEventListener("click", () => this.openCredits()));
     this.root.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) =>
       b.addEventListener("click", () => {
+        if (this.tab === b.dataset.tab) return;
         this.tab = b.dataset.tab as Tab;
         this.renderSide();
-        this.q<HTMLElement>("#side-body").scrollTop = 0;
+        const body = this.q<HTMLElement>("#side-body");
+        body.scrollTop = 0;
+        // Slide the new tab in (once: later re-renders of the same tab stay still).
+        body.classList.remove("switching");
+        void body.offsetWidth;
+        body.classList.add("switching");
+        clearTimeout(this.switchTimer);
+        this.switchTimer = window.setTimeout(() => body.classList.remove("switching"), 450);
         if (this.phone.matches) this.setPanel(false, false);
       }),
     );
@@ -351,14 +364,16 @@ export class App {
   /** A section with a pink header that folds open and shut. */
   private group(id: string, title: string, count: string, tools: HTMLElement[], body: HTMLElement[]) {
     const open = !this.closedGroups.has(id);
-    const inner = el("div", { class: "grp-body" }, ...body);
-    inner.hidden = !open;
+    // Folds with a height animation (grid rows 1fr -> 0fr); `inert` keeps a folded group out of the tab order.
+    const inner = el("div", { class: `grp-body${open ? "" : " shut"}` }, el("div", { class: "grp-inner" }, ...body));
+    inner.inert = !open;
     const head = el("button", {
       type: "button", class: "grp-head", "aria-expanded": String(open),
       onclick: () => {
         const now = head.getAttribute("aria-expanded") !== "true";
         head.setAttribute("aria-expanded", String(now));
-        inner.hidden = !now;
+        inner.classList.toggle("shut", !now);
+        inner.inert = !now;
         now ? this.closedGroups.delete(id) : this.closedGroups.add(id);
       },
     }, icon("chev"), el("h3", {}, title), el("span", { class: "n" }, count));
@@ -565,7 +580,7 @@ export class App {
       this.showDetail(p);
     } else {
       if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-      this.q<HTMLElement>("#detail").hidden = true;
+      this.hideDetail();
     }
     if (this.tab === "secrets") this.renderSide();
   }
@@ -579,15 +594,28 @@ export class App {
     }
   }
 
+  /** The pin card slides away, then hides. */
+  private hideDetail() {
+    const box = this.q<HTMLElement>("#detail");
+    if (box.hidden) return;
+    box.classList.add("closing");
+    clearTimeout(this.closeTimer);
+    this.closeTimer = window.setTimeout(() => { box.hidden = true; box.classList.remove("closing"); }, 180);
+  }
+
   private showDetail(p: Pin | null, unplaced?: Unplaced) {
     const box = this.q<HTMLElement>("#detail");
+    clearTimeout(this.closeTimer);
+    box.classList.remove("closing");
+    // Switching from one pin to another: fade the new content in.
+    const swapping = !box.hidden;
     const info: SecretInfo & { id: string } = p ?? unplaced!;
     const kindKey = p?.kind ?? "secret";
     const kind = this.kindByKey.get(kindKey);
     const isSecret = !p || p.kind === "secret";
     const title = info.title ?? p?.name ?? "";
     const clips = info.clips ?? [];
-    const close = () => (p ? this.select(null) : (box.hidden = true));
+    const close = () => (p ? this.select(null) : this.hideDetail());
     // Videos for every pin: a YouTube search, since no open dataset lists clips per location.
     const ytSearch = p ? `https://www.youtube.com/results?search_query=${encodeURIComponent(youtubeQuery(p))}` : "";
 
@@ -711,6 +739,11 @@ export class App {
     );
     box.hidden = false;
     (box.firstElementChild as HTMLElement).scrollTop = 0;
+    if (swapping) {
+      box.classList.remove("swap");
+      void box.offsetWidth;
+      box.classList.add("swap");
+    }
     this.view.refreshLabels(); // the card's height may have changed
   }
 

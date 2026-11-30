@@ -6,9 +6,108 @@
     <title>Leonida Secrets · 3D map of GTA VI secrets and myths</title>
     <meta name="description" content="A fan-made 3D map of every GTA VI location, secret, easter egg and myth in Leonida, with a status and a source for each." />
     <meta name="theme-color" content="#1b1030" />
+    <style>
+      /* Intro screen: inline so it paints before the app's code and styles arrive. src/ui/preloader.ts drives it. */
+      @font-face { font-family: "Leonida Title"; src: local("Pricedown Black"), local("Pricedown-Black"), url("/fonts/pricedown.otf") format("opentype"); font-display: swap; }
+      html, body { margin: 0; height: 100%; background: #12061f; }
+      .intro { position: fixed; inset: 0; z-index: 100; overflow: hidden; color: #fbf3ff; font: 600 15px/1.4 "Barlow", "Segoe UI", system-ui, sans-serif;
+        background: #12061f; transition: opacity 0.9s ease, transform 1.1s cubic-bezier(.6,0,.2,1), filter 0.9s ease; }
+      .intro-sky { position: absolute; inset: 0 0 32% 0; overflow: hidden;
+        background: linear-gradient(180deg, #12061f 0%, #2b0f47 28%, #6b1f6f 55%, #d23f7c 82%, #ff8f4e 100%); }
+      .intro-stars { position: absolute; inset: 0 0 45% 0; opacity: 0.7; animation: twinkle 4s ease-in-out infinite alternate;
+        background: radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 32%, #fff, transparent), radial-gradient(1.5px 1.5px at 44% 10%, #ffd9ec, transparent),
+          radial-gradient(1px 1px at 61% 26%, #fff, transparent), radial-gradient(1.5px 1.5px at 77% 14%, #fff, transparent), radial-gradient(1px 1px at 88% 36%, #ffd9ec, transparent),
+          radial-gradient(1px 1px at 6% 44%, #fff, transparent), radial-gradient(1px 1px at 53% 42%, #fff, transparent), radial-gradient(1.5px 1.5px at 94% 8%, #fff, transparent); }
+      .intro-sun { position: absolute; left: 50%; bottom: 0; width: min(52vmin, 460px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, 58%);
+        background: linear-gradient(180deg, #ffe680 0%, #ffb05a 38%, #ff6a7a 70%, #ff3d8b 100%); box-shadow: 0 0 120px 30px #ff5e8a55;
+        -webkit-mask: linear-gradient(#000 0 24%, transparent 24%), repeating-linear-gradient(180deg, #000 0 12px, transparent 12px 18px);
+        mask: linear-gradient(#000 0 24%, transparent 24%), repeating-linear-gradient(180deg, #000 0 12px, transparent 12px 18px);
+        animation: sunrise 2.6s cubic-bezier(.2,.8,.2,1) both; }
+      .intro-sea { position: absolute; inset: 68% 0 0 0; background: linear-gradient(180deg, #4a1450 0%, #24092f 35%, #12061f 100%); overflow: hidden; }
+      .intro-sea::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(180deg, #ffffff0d 0 1px, transparent 1px 9px); }
+      .intro-glint { position: absolute; left: 50%; top: 0; width: min(40vmin, 360px); height: 100%; transform: translateX(-50%); opacity: 0.85;
+        background: repeating-linear-gradient(180deg, #ffb46a 0 3px, transparent 3px 11px); background-size: 100% 22px;
+        -webkit-mask: radial-gradient(50% 90% at 50% 0%, #000 25%, transparent 75%); mask: radial-gradient(50% 90% at 50% 0%, #000 25%, transparent 75%);
+        animation: glint 2.4s linear infinite; }
+      .intro-palm { position: absolute; bottom: 30%; height: min(56vh, 520px); fill: #12061f; transform-origin: 30% 100%; animation: sway 6s ease-in-out infinite alternate; }
+      .intro-palm.left { left: max(-40px, 3vw); }
+      .intro-palm.right { right: max(-60px, 2vw); height: min(64vh, 600px); transform: scaleX(-1); animation-name: sway-r; animation-delay: -2s; }
+      .intro-palm.back { right: 18vw; height: min(34vh, 320px); opacity: 0.7; transform: scaleX(-1); animation-name: sway-r; animation-delay: -4s; }
+      .intro-center { position: absolute; left: 50%; top: 9vh; transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; width: min(92vw, 640px); text-align: center;
+        transition: transform 1s cubic-bezier(.6,0,.2,1), opacity 0.6s; }
+      .intro-logo { height: min(28vh, 250px); width: auto; filter: drop-shadow(0 10px 30px #ff4fa077) drop-shadow(0 0 2px #0008); animation: logo-in 1.3s cubic-bezier(.2,.8,.2,1) both; }
+      .intro-vi { font: 700 min(26vh, 200px)/0.9 "Leonida Title", "Barlow Condensed", Impact, sans-serif; font-synthesis: none; padding: 0 0.1em;
+        background: linear-gradient(180deg, #ffe680, #ff8a5c 50%, #ff3d8b); -webkit-background-clip: text; background-clip: text; color: transparent;
+        filter: drop-shadow(0 8px 24px #ff4fa077); animation: logo-in 1.3s cubic-bezier(.2,.8,.2,1) both; }
+      .intro-title { margin: 4px 0 0; font: 700 clamp(34px, 6vw, 64px)/0.95 "Leonida Title", "Barlow Condensed", Impact, sans-serif; font-synthesis: none; letter-spacing: 0.01em;
+        color: #fff1f8; text-shadow: 0 3px 0 #9a1d5a, 0 0 32px #ff4fa088; animation: rise 1s 0.35s cubic-bezier(.2,.8,.2,1) both; }
+      .intro-sub { margin: 0; font: 700 13px/1 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: 0.34em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px #3a0f3e, 0 0 14px #3a0f3ecc;
+        animation: rise 1s 0.5s cubic-bezier(.2,.8,.2,1) both; }
+      .intro-foot { position: absolute; left: 50%; bottom: max(7vh, 28px); transform: translateX(-50%); width: min(560px, 86vw); display: grid; gap: 10px;
+        animation: rise 0.9s 0.6s cubic-bezier(.2,.8,.2,1) both; transition: opacity 0.4s; }
+      .intro-tip { margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; justify-content: center; min-height: 2.8em; color: #e9d6f5; font-size: 14px; text-align: left; }
+      .intro-tip b { flex: none; padding: 3px 7px; border-radius: 5px; background: #ff4fa0; color: #1b1030; font: 700 11px/1 "Barlow Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+      .intro-tip span.in { animation: tip-in 0.5s ease both; }
+      .intro-load { display: flex; justify-content: space-between; font: 700 12.5px/1 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: #ffd0e6; }
+      #intro-pct { font-variant-numeric: tabular-nums; }
+      .intro-bar { height: 6px; border-radius: 99px; background: #ffffff1f; overflow: hidden; box-shadow: 0 0 0 1px #ffffff14; }
+      .intro-bar i { position: relative; display: block; height: 100%; border-radius: inherit; transform-origin: 0 50%; transform: scaleX(0.02); overflow: hidden;
+        background: linear-gradient(90deg, #ff4fa0, #ff7a59 55%, #ffb03d); animation: creep 8s cubic-bezier(.1,.6,.3,1) forwards; }
+      .intro-bar i.live { animation: none; }
+      .intro-bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #ffffff88, transparent); transform: translateX(-100%); animation: shine 1.6s ease-in-out infinite; }
+      .intro-error { position: absolute; left: 50%; bottom: 8vh; transform: translateX(-50%); width: min(560px, 88vw); margin: 0; padding: 14px 16px; border-radius: 12px; background: #1b1030ee; border: 1px solid #ff4fa0; color: #ffd0e6; text-align: center; }
+      .intro.failed .intro-foot { opacity: 0; }
+      .intro.done { opacity: 0; transform: scale(1.06); filter: blur(4px); pointer-events: none; }
+      .intro.done .intro-center { transform: translate(-50%, -24px) scale(1.06); }
+      @keyframes sunrise { from { transform: translate(-50%, 85%); } }
+      @keyframes logo-in { from { opacity: 0; transform: scale(1.16); filter: blur(14px); } }
+      @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+      @keyframes tip-in { from { opacity: 0; transform: translateY(6px); } }
+      @keyframes creep { to { transform: scaleX(0.12); } }
+      @keyframes shine { to { transform: translateX(100%); } }
+      @keyframes glint { to { background-position: 0 22px; } }
+      @keyframes twinkle { to { opacity: 0.35; } }
+      @keyframes sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.4deg); } }
+      @keyframes sway-r { from { transform: scaleX(-1) rotate(-1.2deg); } to { transform: scaleX(-1) rotate(1.4deg); } }
+      @media (max-width: 640px) { .intro-palm.back { display: none; } .intro-palm.left { left: -70px; } .intro-palm.right { right: -90px; } .intro-center { top: 14vh; } }
+      @media (prefers-reduced-motion: reduce) { .intro, .intro * { animation: none !important; transition: none !important; } }
+    </style>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff5e8a'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23231d3f'/%3E%3Ccircle cx='36' cy='28' r='4' fill='%23fff'/%3E%3C/svg%3E" />
   </head>
   <body>
+    <div id="loading" class="intro" role="status" aria-live="polite" aria-label="Loading the map">
+      <div class="intro-sky">
+        <div class="intro-stars"></div>
+        <div class="intro-sun"></div>
+      </div>
+      <div class="intro-sea"><div class="intro-glint"></div></div>
+      <svg class="intro-palm left" viewBox="0 0 200 400" aria-hidden="true"><use href="#palm"/></svg>
+      <svg class="intro-palm right" viewBox="0 0 200 400" aria-hidden="true"><use href="#palm"/></svg>
+      <svg class="intro-palm back" viewBox="0 0 200 400" aria-hidden="true"><use href="#palm"/></svg>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="palm" viewBox="0 0 200 400">
+          <path d="M96 400C98 300 104 220 120 140l8 2c-14 80-18 158-16 258Z"/>
+          <path d="M124 140Q70 100 8 132Q70 110 124 148Z"/>
+          <path d="M124 140Q66 72 26 42Q82 82 126 146Z"/>
+          <path d="M124 140Q132 62 112 8Q142 70 130 144Z"/>
+          <path d="M124 140Q178 70 200 58Q172 100 128 148Z"/>
+          <path d="M124 140Q190 118 198 172Q170 132 126 150Z"/>
+          <path d="M124 140Q62 140 38 194Q80 152 124 150Z"/>
+        </symbol>
+      </svg>
+      <div class="intro-center">
+        <img class="intro-logo" src="/brand/logo.png" alt="Grand Theft Auto VI" onerror="this.remove();document.getElementById('intro-vi').hidden=false" />
+        <div id="intro-vi" class="intro-vi" hidden>VI</div>
+        <h1 class="intro-title">Leonida Secrets</h1>
+        <p class="intro-sub">The secrets &amp; myths map</p>
+      </div>
+      <div class="intro-foot">
+        <p class="intro-tip"><b>Tip</b><span id="intro-tip"></span></p>
+        <div class="intro-load"><span id="intro-step">Loading</span><span id="intro-pct">0%</span></div>
+        <div class="intro-bar"><i id="intro-fill"></i></div>
+      </div>
+      <p class="intro-error" hidden></p>
+    </div>
     <div id="app">
       <aside id="panel" class="panel" aria-label="Map panel" data-covers-map>
         <header class="p-head">
@@ -90,7 +189,6 @@
           </div>
         </div>
         <p class="attrib" data-covers-map><span>Map and data by <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">gtadb.org</a> &amp; <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</span> <span class="attrib-fan">Fan-made, not affiliated with Rockstar Games.</span> <button type="button" class="foot-link" data-open-credits>Credits</button></p>
-        <div id="loading" class="loading" role="status">Loading the map…</div>
       </main>
 
       <section id="detail" class="detail" aria-labelledby="detail-title" data-covers-map hidden></section>
