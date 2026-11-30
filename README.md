@@ -27,9 +27,10 @@ See [FEATURES.md](FEATURES.md) for how this compares with other GTA VI maps and 
 | Source | Licence | Used for |
 | --- | --- | --- |
 | [Open GTA 6 Map](https://github.com/fbritoferreira/gta6) by fbritoferreira and contributors | CC BY 4.0 | Locations, places, categories, coastline, surfaces, building footprints, roads, railways, area names |
+| [GTA VI Landmarks](https://map.gtadb.org) by gtadb.org and all contributors | CC BY 4.0 | Every named landmark: in-game name and address, real-life counterpart, type, links to its photos |
 | Articles and guides listed in [`data/references.json`](data/references.json) | Cited, not copied | Facts behind curated secrets, rewritten in our own words with a link back |
 
-The dataset is pinned to one commit in [`scripts/sources.mjs`](scripts/sources.mjs). Maps without an open licence (MapGenie/IGN, GTABase and others) are listed on the credits page but **never copied**. Giving credit doesn't make copying someone's database allowed; a licence does.
+Each dataset is pinned to one commit in [`scripts/sources.mjs`](scripts/sources.mjs). Maps without an open licence (MapGenie/IGN, GTABase and others) are listed on the credits page but **never copied**. Giving credit doesn't make copying someone's database allowed; a licence does.
 
 Screenshots are not hosted here. Pins link to them on the source site.
 

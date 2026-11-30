@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countByKind, nearby, pinVisible, searchPins, unitsToMetres, type FilterState } from "../src/filters";
+import { countByKind, nearby, pinVisible, searchPins, unitsToMetres, youtubeQuery, type FilterState } from "../src/filters";
 import type { Pin } from "../src/types";
 
 const pin = (id: string, extra: Partial<Pin> = {}): Pin => ({
@@ -66,5 +66,10 @@ describe("helpers", () => {
   });
   it("converts map units to metres", () => {
     expect(unitsToMetres(2.5)).toBe(80);
+  });
+  it("builds a YouTube search from the name and first area part", () => {
+    expect(youtubeQuery(pin("a", { name: "Vice Regal", area: "Washington Beach, Vice Beach" }))).toBe("GTA 6 Vice Regal Washington Beach");
+    expect(youtubeQuery(pin("b", { name: "Unnamed residential (like X)", type: "Residential", area: "Ocean Beach, Vice Beach" }))).toBe("GTA 6 Residential Ocean Beach");
+    expect(youtubeQuery(pin("c", { kind: "secret", title: "Skunk Ape", area: "" }))).toBe("GTA 6 Skunk Ape");
   });
 });

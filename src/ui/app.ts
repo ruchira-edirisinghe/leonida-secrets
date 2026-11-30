@@ -1,5 +1,5 @@
 import { DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
-import { countByKind, nearby, pinVisible, searchPins, unitsToMetres, type FilterState } from "../filters";
+import { countByKind, nearby, pinVisible, searchPins, unitsToMetres, youtubeQuery, type FilterState } from "../filters";
 import type { PinLayer } from "../scene/pins";
 import { STATE } from "../scene/pins";
 import type { MapView } from "../scene/view";
@@ -360,7 +360,7 @@ export class App {
     if (text) parts.push(el("p", { class: "d-text" }, text));
     if (info.summary && p?.desc && p.desc !== info.summary) parts.push(el("p", { class: "d-text muted" }, `Open GTA 6 Map says: ${p.desc}`));
     if (info.how) parts.push(el("div", { class: "d-how" }, el("h3", {}, "How to find it"), el("p", {}, info.how)));
-    if (p?.real) parts.push(el("p", { class: "d-real" }, el("b", {}, "Real-life inspiration: "), p.real));
+    if (p?.real) parts.push(el("p", { class: "d-real" }, el("b", {}, p.realUnconfirmed ? "Real-life inspiration (unconfirmed): " : "Real-life inspiration: "), p.real));
 
     // Video proof
     const clips = info.clips ?? [];
@@ -381,6 +381,13 @@ export class App {
     }
 
     if (p?.shot) parts.push(el("p", {}, link(p.shot, "View screenshot on Open GTA 6 Map ↗", "ext")));
+    if (p?.page && p.photos) parts.push(el("p", {}, link(p.page, "See in-game and real-life photos on GTA VI Landmarks ↗", "ext")));
+
+    // Videos for every pin: a YouTube search, since no open dataset lists clips per location.
+    if (p) {
+      const yt = `https://www.youtube.com/results?search_query=${encodeURIComponent(youtubeQuery(p))}`;
+      parts.push(el("p", { class: "d-yt" }, link(yt, isSecret && clips.length ? "More videos on YouTube ↗" : "Find videos of this place on YouTube ↗", "ext yt")));
+    }
 
     // Related & nearby
     const related = (info.related ?? []).map((id) => this.pinById.get(id)).filter((x): x is Pin => !!x);
@@ -439,7 +446,11 @@ export class App {
       if (ref) items.push(el("li", {}, link(ref.url, ref.title), ` · ${ref.author ? `${ref.author}, ` : ""}${ref.publisher}`));
     }
     for (const u of p?.links ?? []) if (safeUrl(u)) items.push(el("li", {}, link(u, hostOf(u))));
-    if (p?.near) items.push(el("li", {}, `Position: next to “${p.near.name}” from Open GTA 6 Map`));
+    if (p?.page) items.push(el("li", {}, link(p.page, "This place on GTA VI Landmarks")));
+    if (p?.near) {
+      const nearSrc = this.credits.datasets.find((d) => d.id === this.pinById.get(p.near!.id)?.src)?.name ?? "the map data";
+      items.push(el("li", {}, `Position: next to “${p.near.name}” from ${nearSrc}`));
+    }
 
     const issue = REPO_URL
       ? `${REPO_URL}/issues/new?title=${encodeURIComponent(`Fix: ${title}`)}&body=${encodeURIComponent(`Pin: ${info.id}\n\nWhat's wrong or missing:\n\nSource or clip (link):\n`)}`
