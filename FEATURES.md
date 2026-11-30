@@ -20,7 +20,10 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Share a pin | Most maps | ✅ `#pin=<id>` links |
 | 3D map | None found | ✅ Extruded land, buildings, roads, tilt and rotate |
 | 2D map | All | ✅ Top-down mode |
-| Day / night look | Open GTA 6 Map | ✅ Dusk and day themes |
+| Day / night look | Open GTA 6 Map | ✅ Dusk and day themes in a Vice City sunset style |
+| Category marker icons | All | ✅ Original badge markers with line icons (Tabler, MIT), one per category |
+| Rich pin card | gta6map.city | ✅ Click-to-play clip, tags, sections, keyboard shortcuts (F found, M map, C copy) |
+| Compass | Most 3D maps | ✅ Turning rose with bearing and tilt readout; click for north, drag to turn |
 | Phone layout | Most maps | ✅ Bottom sheets |
 | Suggest a fix | Some | ✅ Prefilled GitHub issue per pin |
 

@@ -61,6 +61,7 @@ Secrets live in [`data/secrets.json`](data/secrets.json):
 npm install
 npm run fetch-data   # download the pinned open datasets into data-sources/
 npm run data         # build public/data/*.json
+npm run fonts        # optional: copy the title font from this PC into public/fonts/ (never committed)
 npm run dev          # http://127.0.0.1:5181
 npm run check        # type-check + tests
 npm run build        # data + type-check + production build in dist/
