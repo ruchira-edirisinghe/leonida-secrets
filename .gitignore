@@ -9,3 +9,5 @@ data-sources/*/*.json
 # Map tiles and their git checkout; rebuilt by `npm run fetch-tiles`
 .cache/
 public/tiles/
+# Title font copied from the local system by `npm run fonts` (not open-licensed, never committed)
+public/fonts/

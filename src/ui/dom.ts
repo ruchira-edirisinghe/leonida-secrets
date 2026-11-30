@@ -39,3 +39,15 @@ export const hostOf = (u: string) => {
     return u;
   }
 };
+
+const ICON_SVG: Record<string, string> = {
+  play: '<path d="M7 4v16l13 -8z" fill="currentColor" stroke="none"/>',
+  x: '<path d="M18 6l-12 12M6 6l12 12"/>',
+};
+
+/** A small inline UI icon (fixed markup from the table above, never data). */
+export function icon(name: keyof typeof ICON_SVG): SVGSVGElement {
+  const t = document.createElement("template");
+  t.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_SVG[name]}</svg>`;
+  return t.content.firstElementChild as SVGSVGElement;
+}

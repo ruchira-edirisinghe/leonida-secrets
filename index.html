@@ -5,24 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Leonida Secrets · 3D map of GTA VI secrets and myths</title>
     <meta name="description" content="A fan-made 3D map of every GTA VI location, secret, easter egg and myth in Leonida, with a status and a source for each." />
-    <meta name="theme-color" content="#231d3f" />
+    <meta name="theme-color" content="#1b1030" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff5e8a'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23231d3f'/%3E%3Ccircle cx='36' cy='28' r='4' fill='%23fff'/%3E%3C/svg%3E" />
   </head>
   <body>
     <div id="app">
       <header class="topbar">
-        <div class="brand">
-          <span class="logo" aria-hidden="true"></span>
-          <span><b>Leonida Secrets</b><small>fan-made GTA VI map</small></span>
-        </div>
+        <a class="brand" href="./" aria-label="Leonida Secrets home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="6.5" fill="#ffd36b"/><path d="M3 13.5h18M4.5 16.5h15M6.5 19.5h11" stroke="#3a1d5e" stroke-width="1.8" stroke-linecap="round"/><path d="M3 13.5h18" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".6"/></svg>
+          </span>
+          <span class="brand-text"><span class="brand-name">Leonida Secrets</span><span class="brand-sub">Fan-made GTA VI map</span></span>
+        </a>
         <div class="search">
-          <input id="search" type="search" placeholder="Search places, secrets, collectibles  ( / )" autocomplete="off" aria-label="Search the map" />
+          <input id="search" type="search" placeholder="Search places, secrets, collectibles" autocomplete="off" aria-label="Search the map (press /)" />
           <div id="search-results" class="search-results" hidden></div>
         </div>
         <div class="top-actions">
-          <button id="mode" class="icon-btn text" type="button">2D</button>
-          <button id="theme" class="icon-btn" type="button"></button>
-          <button id="open-credits" class="btn ghost small" type="button">Credits</button>
+          <div class="seg" role="group" aria-label="View">
+            <button id="mode-2d" type="button" aria-pressed="false">2D</button>
+            <button id="mode-3d" type="button" aria-pressed="true">3D</button>
+          </div>
+          <div class="seg" role="group" aria-label="Map look">
+            <button id="theme-day" type="button" aria-pressed="false" aria-label="Day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M3 12h1m8-9v1m8 8h1m-9 8v1M5.6 5.6l.7.7m12.1-.7-.7.7m0 11.4.7.7m-12.1-.7-.7.7"/></svg><span class="lbl">Day</span></button>
+            <button id="theme-dusk" type="button" aria-pressed="true" aria-label="Dusk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/></svg><span class="lbl">Dusk</span></button>
+          </div>
+          <button id="open-credits" class="btn ghost small" type="button" aria-label="Credits and sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span class="lbl">Credits</span></button>
         </div>
       </header>
 
@@ -40,13 +48,26 @@
         <div id="labels" class="labels" aria-hidden="true"></div>
         <div id="tip" class="tip" hidden></div>
         <div class="map-ctl" role="group" aria-label="Map controls">
-          <button id="zoom-in" class="icon-btn" type="button" aria-label="Zoom in">+</button>
-          <button id="zoom-out" class="icon-btn" type="button" aria-label="Zoom out">−</button>
-          <button id="compass" class="icon-btn compass" type="button" aria-label="Face north"><span>N</span></button>
-          <button id="home" class="icon-btn" type="button" aria-label="Show all of Leonida">⌂</button>
+          <div class="ctl-stack">
+            <button id="zoom-in" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button id="zoom-out" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+            <button id="home" type="button" aria-label="Show all of Leonida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+          </div>
+          <button id="compass" class="compass" type="button" aria-label="Compass: click to face north, drag to turn the map">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <defs>
+                <linearGradient id="cmp-sunset" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa0"/><stop offset=".6" stop-color="#ff7a59"/><stop offset="1" stop-color="#ffb03d"/></linearGradient>
+              </defs>
+              <circle class="face" cx="50" cy="50" r="46"/>
+              <circle class="bezel" cx="50" cy="50" r="44"/>
+              <path class="view" d="M50 1.5l5 7h-10z"/>
+              <g class="rose" id="compass-rose"></g>
+            </svg>
+          </button>
+          <div class="compass-read" id="compass-read" aria-live="off">N 0°<span class="tilt">3D</span></div>
         </div>
         <p class="attrib">Map tiles: <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">GTA VI Map Tiles</a> (gtadb.org) · Data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener noreferrer">Open GTA 6 Map</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Not affiliated with Rockstar Games</p>
-        <div id="loading" class="loading" role="status">Building Leonida…</div>
+        <div id="loading" class="loading" role="status">Loading the map…</div>
       </main>
 
       <section id="detail" class="detail" aria-labelledby="detail-title" hidden></section>

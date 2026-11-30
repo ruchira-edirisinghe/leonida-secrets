@@ -1,30 +1,7 @@
 import * as THREE from "three";
 import type { Kind, Pin } from "../types";
 import { PIN_Y, toWorldX, toWorldZ } from "./coords";
-
-const COLS = 8;
-const CELL = 64;
-
-/** Draws every kind's emoji into one texture so all pins render in a single draw call. */
-function makeAtlas(kinds: Kind[]): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = c.height = COLS * CELL;
-  const g = c.getContext("2d")!;
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.font = `${CELL * 0.62}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-  kinds.forEach((k, i) => {
-    const x = (i % COLS) * CELL + CELL / 2;
-    const y = Math.floor(i / COLS) * CELL + CELL / 2 + CELL * 0.04;
-    g.fillText(k.icon, x, y);
-  });
-  const t = new THREE.CanvasTexture(c);
-  t.flipY = false;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.generateMipmaps = false;
-  t.minFilter = THREE.LinearFilter;
-  return t;
-}
+import { makeMarkerAtlas, MARKER_FRAG } from "./markers";
 
 const VERT = /* glsl */ `
 attribute vec3 aColor;
@@ -47,32 +24,6 @@ void main() {
   gl_PointSize = s * uDpr;
   // Anchor the marker's tip, not its centre, on the spot: lift the sprite by half its height on screen.
   gl_Position.y += uLift * (s * uDpr / uViewH) * gl_Position.w;
-}`;
-
-const FRAG = /* glsl */ `
-uniform sampler2D uAtlas;
-varying vec3 vColor;
-varying float vIcon;
-varying float vState;
-void main() {
-  // Badge in the upper part of the sprite, a small tip below it that touches the spot.
-  vec2 p = gl_PointCoord * 2.0 - 1.0;
-  vec2 c = vec2(p.x, (p.y + 0.22) / 0.78);
-  float r = length(c);
-  float tip = step(0.62, p.y) * step(abs(p.x), (1.0 - p.y) * 0.9);
-  if (r > 1.0 && tip < 0.5) discard;
-  float edge = r > 1.0 ? 1.0 : 1.0 - smoothstep(0.9, 1.0, r);
-  vec3 col = (r > 0.8 || tip > 0.5) ? vec3(1.0) : vColor;
-  if (vState > 1.5 && (r > 0.78 || tip > 0.5)) col = vec3(1.0, 0.86, 0.32);
-  vec2 local = (vec2(c.x, c.y) * 0.5 + 0.5 - 0.5) * 1.25 + 0.5;
-  float cols = ${COLS}.0;
-  vec2 cell = vec2(mod(vIcon, cols), floor(vIcon / cols));
-  vec4 icon = texture2D(uAtlas, (cell + clamp(local, 0.0, 1.0)) / cols);
-  float inside = step(0.0, local.x) * step(local.x, 1.0) * step(0.0, local.y) * step(local.y, 1.0) * step(r, 0.8);
-  col = mix(col, icon.rgb, icon.a * inside);
-  float a = edge;
-  if (vState > 0.5 && vState < 1.5) { col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), 0.75); a *= 0.42; }
-  gl_FragColor = vec4(col, a);
 }`;
 
 const HALO_FRAG = /* glsl */ `
@@ -123,7 +74,7 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
     tmp.set(k.colour).convertSRGBToLinear();
     colors.set([tmp.r, tmp.g, tmp.b], i * 3);
     icons[i] = kindIndex.get(p.kind) ?? 0;
-    sizes[i] = secret ? 30 : 22;
+    sizes[i] = secret ? 40 : 30;
   });
 
   const geo = new THREE.BufferGeometry();
@@ -136,24 +87,25 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
   geo.setAttribute("aState", stateAttr);
 
   const uniforms = {
-    uAtlas: { value: makeAtlas(kinds) }, uDpr: { value: 1 }, uScale: { value: 1 }, uTime: { value: 0 },
+    uAtlas: { value: makeMarkerAtlas(kinds) }, uDpr: { value: 1 }, uScale: { value: 1 }, uTime: { value: 0 },
     uViewH: { value: 800 }, uLift: { value: 1 },
   };
-  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, transparent: true, depthTest: false, depthWrite: false });
+  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: MARKER_FRAG, uniforms, transparent: true, depthTest: false, depthWrite: false });
   const points = new THREE.Points(geo, mat);
   points.renderOrder = 10;
   points.frustumCulled = false;
 
   // Pulsing halo, secrets only: a second point cloud sharing the same buffers.
-  const haloSizes = new Float32Array(n).map((_, i) => (pins[i].kind === "secret" ? 64 : 0));
+  const haloSizes = new Float32Array(n).map((_, i) => (pins[i].kind === "secret" ? 84 : 0));
   const haloGeo = new THREE.BufferGeometry();
   haloGeo.setAttribute("position", geo.getAttribute("position"));
   haloGeo.setAttribute("aColor", geo.getAttribute("aColor"));
   haloGeo.setAttribute("aIcon", geo.getAttribute("aIcon"));
   haloGeo.setAttribute("aState", stateAttr);
   haloGeo.setAttribute("aSize", new THREE.BufferAttribute(haloSizes, 1));
-  // The halo is a bigger sprite, so it is lifted by the badge's half size, not its own.
-  const haloUniforms = { ...uniforms, uLift: { value: 30 / 64 } };
+  // The halo is a bigger sprite, so it is lifted to sit around the badge, not by its own half size.
+  // Badge centre: 0.61 of a 40 px secret marker above the spot; the halo ring is drawn 0.11 of its half size above its centre.
+  const haloUniforms = { ...uniforms, uLift: { value: (0.61 * 40 - 0.11 * 42) / 42 } };
   const haloMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HALO_FRAG, uniforms: haloUniforms, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
   const halo = new THREE.Points(haloGeo, haloMat);
   halo.renderOrder = 9;
