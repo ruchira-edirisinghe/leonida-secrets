@@ -13,6 +13,7 @@ export const DATASETS = [
     credit: 'Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0',
     // Pinned so a rebuild always gives the same data. Bump on purpose, then re-run `npm run fetch-data`.
     commit: "a1eda8d82b21e452be02196f0f26a7b120d72d6d",
+    pinnedAt: "2026-11-30",
     path: "public/data",
     files: [
       "locations.json",

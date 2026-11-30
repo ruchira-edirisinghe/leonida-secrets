@@ -97,7 +97,7 @@ export interface Reference {
 }
 
 export interface Credits {
-  dataFetchedAt: string;
+  dataPinnedAt: string;
   datasets: Dataset[];
   references: Reference[];
   sites: { name: string; url: string; licence: string; imported: boolean; note: string }[];

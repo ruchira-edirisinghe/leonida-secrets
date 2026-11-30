@@ -245,7 +245,7 @@ for (const f of roads.features) {
 const citeCount = Object.fromEntries(references.map((r) => [r.id, 0]));
 for (const s of secrets) for (const r of s.refs ?? []) citeCount[r]++;
 const credits = {
-  dataFetchedAt: meta.fetchedAt,
+  dataPinnedAt: ds.pinnedAt,
   datasets: DATASETS.map((d) => ({
     id: d.id, name: d.name, author: d.author, repo: d.repo, site: d.site, licence: d.licence,
     licenceUrl: d.licenceUrl, credit: d.credit, commit: d.commit, changes: d.changes,

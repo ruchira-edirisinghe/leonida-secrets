@@ -471,7 +471,7 @@ export class App {
       el("p", {}, link("https://threejs.org", "three.js"), " (MIT) renders the 3D map."),
       el("h3", {}, "Disclaimer"),
       el("p", { class: "hint" }, "Fan-made and unofficial. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related names are trademarks of Take-Two Interactive. No Rockstar map art, logos or in-game screenshots are hosted here; screenshots open on their source site."),
-      el("p", { class: "hint" }, `Map data fetched ${new Date(c.dataFetchedAt).toLocaleDateString()}.`),
+      el("p", { class: "hint" }, `Map data pinned on ${c.dataPinnedAt}.`),
     );
     dlg.showModal();
   }
