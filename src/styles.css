@@ -230,7 +230,28 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
 .legend .dot { display: inline-block; width: 8px; height: 8px; margin: 0 2px 0 6px; vertical-align: 0; box-shadow: none; }
 .save-box { display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 1px dashed var(--line); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.p-foot { margin: 0; padding: 9px 16px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.45; }
+/* Panel footer: who made the site, then the map credits in plain words. */
+.p-foot { display: grid; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.made-by { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 8px 12px 8px 8px; border-radius: 14px; color: var(--ink); text-decoration: none;
+  background: linear-gradient(var(--ui-2), var(--ui-2)) padding-box, linear-gradient(100deg, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent-2) 45%, transparent)) border-box;
+  border: 1px solid transparent; transition: transform 0.2s cubic-bezier(.2,.8,.2,1), box-shadow 0.2s; }
+.made-by:hover { transform: translateY(-1px); box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 22%, transparent); }
+.mb-badge { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--sunset); color: #fff;
+  font: 700 15px/1 var(--cond); letter-spacing: 0.06em; text-shadow: 0 1px 0 #9a1d5a88; }
+.mb-text { display: grid; gap: 1px; min-width: 0; }
+.mb-text small { color: var(--muted); font: 700 11px/1.1 var(--cond); letter-spacing: 0.16em; text-transform: uppercase; }
+.mb-text b { font: 700 16px/1.15 var(--cond); letter-spacing: 0.04em; }
+.made-by > svg { width: 16px; height: 16px; color: var(--muted); transition: color 0.15s, transform 0.2s; }
+.made-by:hover > svg { color: var(--accent); transform: translate(2px, -2px); }
+.foot-legal { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; text-wrap: pretty; }
+.foot-legal a, .attrib a { color: var(--ink); text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.foot-legal a:hover, .attrib a:hover { color: var(--accent); }
+.foot-link { padding: 0; border: 0; background: none; cursor: pointer; color: var(--accent); font: 600 12px/1.5 var(--font); text-decoration: underline; text-underline-offset: 3px; }
+.foot-link:hover { color: var(--accent-2); }
+.mb-inline { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); text-decoration: none; }
+.mb-inline b { color: var(--ink); }
+.mb-inline:hover b { color: var(--accent); }
+.mb-inline svg { width: 14px; height: 14px; }
 
 /* ---------- stage ---------- */
 .stage { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
@@ -253,8 +274,9 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
 .tip b { font: 700 15px/1.15 var(--cond); letter-spacing: 0.03em; text-transform: uppercase; }
 .tip small { color: var(--muted); }
 /* Attribution: in the panel footer while the panel is open, on the map when it's folded away. */
-.attrib { display: none; position: absolute; left: max(var(--gap), env(safe-area-inset-left)); bottom: 10px; margin: 0; font-size: 11px; color: var(--muted); background: var(--ui); padding: 4px 9px; border-radius: 7px;
-  max-width: calc(100% - 380px); }
+.attrib { display: none; position: absolute; left: max(var(--gap), env(safe-area-inset-left)); bottom: max(var(--gap), env(safe-area-inset-bottom)); margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted);
+  background: var(--ui); border: 1px solid var(--line); padding: 7px 12px; border-radius: 10px; backdrop-filter: blur(10px); max-width: calc(100% - 420px); }
+.attrib .foot-link { font-size: 12px; }
 #app.panel-collapsed .attrib { display: block; }
 .loading { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; gap: 14px; justify-items: center; background: var(--bg); color: var(--muted); font: 600 15px var(--cond); letter-spacing: 0.14em; text-transform: uppercase; }
 .loading::before { content: "Leonida Secrets"; font: 700 52px/1 var(--title); font-synthesis: none; letter-spacing: 0.02em; background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -458,8 +480,10 @@ a.src-badge:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
   .seg button { padding: 7px 9px; }
   .seg button span { display: none; }
   .compass { width: 72px; height: 72px; }
-  .attrib, #app.panel-collapsed .attrib { display: block; bottom: auto; top: max(var(--gap), env(safe-area-inset-top)); max-width: calc(100% - 190px); font-size: 10px; }
-  .p-foot { display: none; }
+  .attrib, #app.panel-collapsed .attrib { display: block; bottom: auto; top: max(var(--gap), env(safe-area-inset-top)); max-width: calc(100% - 200px); font-size: 10.5px; padding: 5px 9px; }
+  .attrib .attrib-fan { display: none; }
+  .attrib .foot-link { font-size: 10.5px; }
+  .foot-legal { display: none; }
   .detail { top: auto; bottom: 0; right: 0; left: 0; width: 100%; max-height: 80dvh; border-radius: 20px 20px 0 0; z-index: 7; }
   .d-actions { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   .modal { width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; border-radius: 22px 22px 0 0; border-bottom: 0; }

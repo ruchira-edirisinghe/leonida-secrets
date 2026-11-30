@@ -1,4 +1,4 @@
-import { DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
+import { AUTHOR, DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
 import { countByKind, nearby, pinVisible, searchPins, secretGroup, secretMatches, SECRET_GROUPS, SECRET_VIEWS, unitsToMetres, youtubeQuery, type FilterState, type SecretView } from "../filters";
 import type { PinLayer } from "../scene/pins";
 import { hasIconSet, markerDataUrl } from "../scene/markers";
@@ -157,6 +157,7 @@ export class App {
     this.bindCompass();
 
     this.q("#open-credits").addEventListener("click", () => this.openCredits());
+    this.root.querySelectorAll("[data-open-credits]").forEach((b) => b.addEventListener("click", () => this.openCredits()));
     this.root.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) =>
       b.addEventListener("click", () => {
         this.tab = b.dataset.tab as Tab;
@@ -175,8 +176,6 @@ export class App {
     const watch = new MutationObserver(relayout);
     watch.observe(this.root, { attributes: true, attributeFilter: ["class"] });
     watch.observe(this.q("#detail"), { attributes: true, attributeFilter: ["hidden"] });
-    // The map's attribution line also sits under the panel, where the map controls can't cover it.
-    this.q(".p-foot").replaceChildren(...[...this.q(".attrib").childNodes].map((n) => n.cloneNode(true)));
   }
 
   /** Fold the panel away (wide screens) or lower the sheet to its header (phones). */
@@ -858,7 +857,10 @@ export class App {
         ),
       ),
     );
-    dlg.querySelector(".m-foot")!.replaceChildren(el("span", {}, `Map data pinned on ${c.dataPinnedAt}`));
+    dlg.querySelector(".m-foot")!.replaceChildren(
+      el("span", {}, `Map data pinned on ${c.dataPinnedAt}`),
+      el("a", { class: "mb-inline", href: AUTHOR.url, target: "_blank", rel: "noopener" }, "Made by ", el("b", {}, AUTHOR.name), icon("ext")),
+    );
     this.openModal(dlg);
     this.sectionNav(dlg, sections);
   }
