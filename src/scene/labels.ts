@@ -50,6 +50,8 @@ const DOT_W = 9;
 interface Stop {
   pos: THREE.Vector3;
   n: string;
+  /** Badge width in CSS pixels. */
+  w: number;
   x: number;
   y: number;
   on: boolean;
@@ -123,20 +125,33 @@ export class LabelLayer {
 
   /** Numbers these map points 1, 2, 3... as route stops (an empty list clears them). */
   setStops(points: { x: number; y: number }[]) {
-    this.stops = points.map((p, i) => ({ pos: new THREE.Vector3(toWorldX(p.x), 0, toWorldZ(p.y)), n: String(i + 1), x: 0, y: 0, on: false }));
+    this.ctx.font = STOP_FONT;
+    this.ctx.letterSpacing = "0px";
+    this.stops = points.map((p, i) => {
+      const n = String(i + 1);
+      return { pos: new THREE.Vector3(toWorldX(p.x), 0, toWorldZ(p.y)), n, w: Math.max(16, Math.ceil(this.ctx.measureText(n).width) + 8), x: 0, y: 0, on: false };
+    });
   }
 
   /** Decides which labels show and where. `blocked`: screen boxes (x0, y0, x1, y1, ...) covered by panels. */
   layout(camera: THREE.Camera, show: boolean, blocked: number[] = []) {
     const placed: number[] = [...blocked];
     const { w: width, h: height } = this;
-    // Route stops first: they always show, and names keep clear of them.
+    // Route stops first, in order: names keep clear of them. Where stops crowd together (zoomed out), a badge that would
+    // cover an earlier one is left out; the route line still goes through that stop.
+    const badges: number[] = [];
     for (const s of this.stops) {
       this.v.copy(s.pos).project(camera);
       s.on = this.v.z < 1 && Math.abs(this.v.x) < 1.05 && Math.abs(this.v.y) < 1.05;
       if (!s.on) continue;
       s.x = ((this.v.x + 1) / 2) * width;
       s.y = ((1 - this.v.y) / 2) * height;
+      const bx0 = s.x + 12 - s.w / 2, by0 = s.y - 21, bx1 = bx0 + s.w, by1 = by0 + 16;
+      for (let i = 0; s.on && i < badges.length; i += 4) {
+        if (bx0 < badges[i + 2] + 2 && bx1 + 2 > badges[i] && by0 < badges[i + 3] + 2 && by1 + 2 > badges[i + 1]) s.on = false;
+      }
+      if (!s.on) continue;
+      badges.push(bx0, by0, bx1, by1);
       placed.push(s.x + STOP_BOX[0], s.y + STOP_BOX[1], s.x + STOP_BOX[2], s.y + STOP_BOX[3]);
     }
     const limit = (MAX_SHOWN + placed.length / 4) * 4;
@@ -232,7 +247,7 @@ export class LabelLayer {
     c.textBaseline = "middle";
     for (const s of this.stops) {
       if (!s.on) continue;
-      const w = Math.max(16, c.measureText(s.n).width + 8);
+      const w = s.w;
       const x = s.x + 12, y = s.y - 13;
       c.beginPath();
       c.roundRect(x - w / 2, y - 8, w, 16, 8);
