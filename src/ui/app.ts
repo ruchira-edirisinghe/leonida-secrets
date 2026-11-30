@@ -28,6 +28,7 @@ export class App {
   private openKinds = new Set<string>();
   private closedGroups = new Set<string>();
   private hasLogo = false;
+  private compassTick = () => {};
   private phone = window.matchMedia("(max-width: 820px)");
 
   constructor(
@@ -264,11 +265,15 @@ export class App {
     );
     const CARD = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     let last = "";
+    let lastRot = NaN;
     const tick = () => {
       const rot = (this.view.heading() * 180) / Math.PI;
-      rose.setAttribute("transform", `rotate(${rot.toFixed(2)} 50 50)`);
-      // Keep the letters upright while the rose turns.
-      for (const l of letters) l.setAttribute("transform", `rotate(${(-rot).toFixed(2)} ${l.getAttribute("x")} ${l.getAttribute("y")})`);
+      if (Math.abs(rot - lastRot) > 0.05) {
+        lastRot = rot;
+        rose.setAttribute("transform", `rotate(${rot.toFixed(2)} 50 50)`);
+        // Keep the letters upright while the rose turns.
+        for (const l of letters) l.setAttribute("transform", `rotate(${(-rot).toFixed(2)} ${l.getAttribute("x")} ${l.getAttribute("y")})`);
+      }
       const bearing = Math.round((((-rot) % 360) + 360) % 360) % 360;
       const tilt = Math.round((this.view.pitch() * 180) / Math.PI);
       const text = `${CARD[Math.round(bearing / 45) % 8]} ${bearing}°|${this.saved.mode === "2d" || tilt < 3 ? "Top" : `Tilt ${tilt}°`}`;
@@ -277,8 +282,9 @@ export class App {
         const [b, t] = text.split("|");
         read.replaceChildren(b, el("span", { class: "tilt" }, t));
       }
-      requestAnimationFrame(tick);
     };
+    // Updated when the camera moves, not on every frame.
+    this.compassTick = tick;
     tick();
 
     let drag: { x: number; moved: boolean } | null = null;
@@ -296,6 +302,11 @@ export class App {
       if (e.key === "ArrowRight") { e.preventDefault(); this.view.rotateBy(-0.15); }
     });
     btn.addEventListener("click", (e) => { if (e.detail === 0) this.view.resetNorth(); }); // Enter or Space
+  }
+
+  /** The map camera moved. */
+  cameraMoved() {
+    this.compassTick();
   }
 
   hover(p: Pin | null, x: number, y: number) {
@@ -700,6 +711,7 @@ export class App {
     );
     box.hidden = false;
     (box.firstElementChild as HTMLElement).scrollTop = 0;
+    this.view.refreshLabels(); // the card's height may have changed
   }
 
   private pinButtons(pins: Pin[], extra?: string[]) {

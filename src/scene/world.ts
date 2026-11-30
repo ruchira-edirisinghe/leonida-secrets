@@ -32,8 +32,8 @@ export interface World {
   /** Sky and haze colour: the sea colour of the tiles, graded like the map at night. */
   sky: THREE.Color;
   setTime(t: MapTime): void;
-  /** Steps the day/night fade; call every frame with the seconds since the last one. */
-  update(dt: number): void;
+  /** Steps the day/night fade; call every frame with the seconds since the last one. True while it changed something. */
+  update(dt: number): boolean;
 }
 
 export function buildWorld(data: WorldData, tilesUrl: string, tiles: TileMeta): World {
@@ -77,6 +77,7 @@ export function buildWorld(data: WorldData, tilesUrl: string, tiles: TileMeta): 
   ground.setTint("#ffffff");
   const sky = new THREE.Color();
   const tmp = new THREE.Color();
+  const tmp2 = new THREE.Color();
   const mix = (k: Colours, n: number) => new THREE.Color(LOOK.day[k]).lerp(new THREE.Color(LOOK.night[k]), n);
   let target = 0;
   let shown = -1;
@@ -99,12 +100,16 @@ export function buildWorld(data: WorldData, tilesUrl: string, tiles: TileMeta): 
       target = t === "night" ? 1 : 0;
     },
     update(dt) {
+      let changed = false;
       if (shown !== target) {
         const step = Math.min(dt, 0.1) / 0.7; // a 0.7 s fade
         apply(shown < target ? Math.min(target, shown + step) : Math.max(target, shown - step));
+        changed = true;
       }
-      // The sea colour arrives with the base tiles, so the sky follows it every frame.
-      sky.copy(ground.ocean).lerp(nightColor(ground.ocean, tmp), shown);
+      // The sea colour arrives with the base tiles, so the sky follows it.
+      tmp.copy(ground.ocean).lerp(nightColor(ground.ocean, tmp2), shown);
+      if (!tmp.equals(sky)) { sky.copy(tmp); changed = true; }
+      return changed;
     },
   };
 }

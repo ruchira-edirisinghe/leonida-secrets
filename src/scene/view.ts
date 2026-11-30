@@ -10,7 +10,14 @@ import type { MapTime, World } from "./world";
 export interface ViewEvents {
   onSelect(pin: Pin | null): void;
   onHover(pin: Pin | null, x: number, y: number): void;
+  /** The camera moved (for the compass). */
+  onCamera?(): void;
 }
+
+/** Highest render resolution: sharper than this costs a lot of GPU time for little visible gain. */
+const MAX_DPR = 1.75;
+/** The selected pin's pulse is redrawn at about 30 fps while nothing else moves. */
+const PULSE_MS = 33;
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const POLAR_3D = 0.98;
@@ -23,7 +30,13 @@ export class MapView {
   readonly controls: MapControls;
   private labels: LabelLayer;
   private labelsDirty = true;
+  private labelsFading = false;
   private labelsOn = true;
+  /** Something changed that needs a new frame (the map only renders when something changed). */
+  private needsRender = true;
+  /** Screen boxes of panels over the map, cached until a panel or the window changes. */
+  private covered: number[] | null = null;
+  private lastPulse = 0;
   private tween: null | { from: [THREE.Vector3, THREE.Vector3]; to: [THREE.Vector3, THREE.Vector3]; t0: number; dur: number } = null;
   private mode: "3d" | "2d" = "3d";
   private down: { x: number; y: number } | null = null;
@@ -32,8 +45,12 @@ export class MapView {
   private hoverIdx = -1;
   private v = new THREE.Vector3();
   private lastFrame = 0;
+  private origin = { x: 0, y: 0 };
   get showLabels() { return this.labelsOn; }
   set showLabels(on: boolean) { this.labelsOn = on; this.labelsDirty = true; }
+
+  /** Ask for a new frame, e.g. after pins were shown, hidden or selected. */
+  invalidate() { this.needsRender = true; }
 
   constructor(
     private host: HTMLElement,
@@ -45,7 +62,7 @@ export class MapView {
     private events: ViewEvents,
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_DPR));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.prepend(this.renderer.domElement);
     layer.setDpr(this.renderer.getPixelRatio());
@@ -69,7 +86,9 @@ export class MapView {
     this.controls.addEventListener("change", () => (this.screenDirty = this.labelsDirty = true));
 
     this.labels = new LabelLayer(labelLayer, data.labels);
-    document.fonts?.ready.then(() => { this.labels.remeasure(); this.labelsDirty = true; });
+    // Labels are drawn on a canvas, which only uses a font once it has loaded: measure again when they're in.
+    const fonts = ['700 26px "Leonida Title"', '700 15px "Barlow Condensed"', '600 12.5px "Barlow"', '500 11.5px "Barlow"'];
+    Promise.allSettled(fonts.map((f) => document.fonts.load(f))).then(() => { this.labels.remeasure(); this.labelsDirty = true; });
 
     this.home(false);
     this.bindPointer();
@@ -100,6 +119,7 @@ export class MapView {
     c.minPolarAngle = 0;
     c.maxPolarAngle = m === "3d" ? 1.25 : POLAR_2D;
     if (this.world.buildings) this.world.buildings.visible = m === "3d";
+    this.needsRender = true;
     this.goTo(c.target.clone(), dist, true, 900, m === "2d" ? 0 : undefined);
   }
 
@@ -137,7 +157,8 @@ export class MapView {
     this.camera.position.copy(c.target).add(off);
     this.camera.lookAt(c.target);
     c.update();
-    this.screenDirty = this.labelsDirty = true;
+    this.screenDirty = this.labelsDirty = this.needsRender = true;
+    this.events.onCamera?.();
   }
 
   private goTo(target: THREE.Vector3, dist: number, animate: boolean, dur = 900, azimuth?: number) {
@@ -149,6 +170,7 @@ export class MapView {
       this.controls.target.copy(target);
       this.camera.position.copy(cam);
       this.controls.update();
+      this.screenDirty = this.labelsDirty = this.needsRender = true;
       return;
     }
     this.tween = { from: [this.camera.position.clone(), this.controls.target.clone()], to: [cam, target], t0: performance.now(), dur };
@@ -157,16 +179,28 @@ export class MapView {
   private resize() {
     const w = this.host.clientWidth, h = this.host.clientHeight;
     if (!w || !h) return;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.origin = { x: r.left, y: r.top };
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.layer.setViewport(h);
-    this.screenDirty = this.labelsDirty = true;
+    this.labels.resize(w, h, Math.min(window.devicePixelRatio, 2));
+    this.covered = null;
+    this.screenDirty = this.labelsDirty = this.needsRender = true;
   }
 
+  /**
+   * One animation frame. The map is only drawn when something changed: the camera moved (or is still easing), tiles
+   * arrived, day/night is fading, pins changed, or the selected pin's pulse is due. When nothing changes, the frame
+   * costs almost nothing, so an idle map leaves the CPU, GPU and battery alone.
+   */
   private frame(t: number) {
-    this.world.update(this.lastFrame ? (t - this.lastFrame) / 1000 : 0);
+    const dt = this.lastFrame ? Math.min(0.1, (t - this.lastFrame) / 1000) : 0;
     this.lastFrame = t;
+    let render = this.needsRender;
+    this.needsRender = false;
+    let moved = false;
     if (this.tween) {
       const k = Math.min(1, (performance.now() - this.tween.t0) / this.tween.dur);
       const e = ease(k);
@@ -174,27 +208,39 @@ export class MapView {
       this.controls.target.lerpVectors(this.tween.from[1], this.tween.to[1], e);
       this.camera.lookAt(this.controls.target);
       if (k >= 1) this.tween = null;
-      this.screenDirty = this.labelsDirty = true;
-    } else {
-      this.controls.update();
+      moved = true;
+    } else if (this.controls.update()) {
+      moved = true;
     }
-    const dist = this.camera.position.distanceTo(this.controls.target);
-    const fog = this.scene.fog as THREE.Fog;
-    fog.near = dist * 1.1;
-    fog.far = dist * 3.2 + 400;
-    this.layer.tick(t / 1000, dist);
-    this.camera.updateMatrixWorld();
-    this.world.ground.update(this.camera, this.host.clientHeight * this.renderer.getPixelRatio());
-    this.renderer.render(this.scene, this.camera);
+    if (moved) render = this.screenDirty = this.labelsDirty = true;
+    if (this.world.update(dt)) render = true;
+    if (this.layer.takeChanges()) render = true;
+    if (this.world.ground.wantsUpdate()) render = true;
+    if (this.layer.pulsing && t - this.lastPulse >= PULSE_MS) render = true;
+
+    if (render) {
+      this.lastPulse = t;
+      const dist = this.camera.position.distanceTo(this.controls.target);
+      const fog = this.scene.fog as THREE.Fog;
+      fog.near = dist * 1.1;
+      fog.far = dist * 3.2 + 400;
+      this.layer.tick(t / 1000, dist);
+      this.camera.updateMatrixWorld();
+      this.world.ground.update(this.camera, this.host.clientHeight * this.renderer.getPixelRatio());
+      this.renderer.render(this.scene, this.camera);
+    }
+    if (moved) this.events.onCamera?.();
     if (this.labelsDirty) {
       this.labelsDirty = false;
-      this.labels.update(this.camera, this.host.clientWidth, this.host.clientHeight, this.labelsOn, this.coveredBoxes());
+      this.labels.layout(this.camera, this.labelsOn, this.coveredBoxes());
+      this.labelsFading = true;
     }
-    if (this.screenDirty) this.projectPins();
+    if (this.labelsFading) this.labelsFading = this.labels.draw(dt);
   }
 
   /** Screen boxes of the panels floating over the map (marked data-covers-map), so labels go around them. */
   private coveredBoxes(): number[] {
+    if (this.covered) return this.covered;
     const host = this.host.getBoundingClientRect();
     const out: number[] = [];
     for (const el of document.querySelectorAll<HTMLElement>("[data-covers-map]")) {
@@ -202,11 +248,12 @@ export class MapView {
       const r = el.getBoundingClientRect();
       if (r.width && r.height) out.push(r.left - host.left, r.top - host.top, r.right - host.left, r.bottom - host.top);
     }
-    return out;
+    return (this.covered = out);
   }
 
-  /** Lay the labels out again, e.g. after a panel opens or closes. */
+  /** Lay the labels out again, e.g. after a panel opens, closes or moves. */
   refreshLabels() {
+    this.covered = null;
     this.labelsDirty = true;
   }
 
@@ -241,21 +288,31 @@ export class MapView {
 
   private bindPointer() {
     const el = this.renderer.domElement;
-    const local = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top };
-    };
+    // The canvas fills the stage, so its position only changes on resize: no layout reads per pointer event.
+    const local = (e: PointerEvent) => ({ x: e.clientX - this.origin.x, y: e.clientY - this.origin.y });
     el.addEventListener("pointerdown", (e) => (this.down = local(e)));
-    el.addEventListener("pointermove", (e) => {
-      if (e.pointerType === "touch") return;
+    // Hover is checked at most once per frame, and not while dragging the map.
+    let hoverAt: { x: number; y: number } | null = null;
+    const hover = () => {
+      const at = hoverAt;
+      hoverAt = null;
+      if (!at) return;
       if (this.screenDirty) this.projectPins();
-      const { x, y } = local(e);
-      const i = this.pick(x, y);
+      const i = this.pick(at.x, at.y);
       if (i !== this.hoverIdx) {
         this.hoverIdx = i;
         el.style.cursor = i >= 0 ? "pointer" : "";
       }
-      this.events.onHover(i >= 0 ? this.pins[i] : null, x, y);
+      this.events.onHover(i >= 0 ? this.pins[i] : null, at.x, at.y);
+    };
+    el.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
+      if (e.buttons) {
+        if (this.hoverIdx >= 0) { this.hoverIdx = -1; el.style.cursor = ""; this.events.onHover(null, 0, 0); }
+        return;
+      }
+      if (!hoverAt) requestAnimationFrame(hover);
+      hoverAt = local(e);
     });
     el.addEventListener("pointerleave", () => this.events.onHover(null, 0, 0));
     el.addEventListener("pointerup", (e) => {
