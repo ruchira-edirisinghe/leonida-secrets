@@ -16,11 +16,15 @@ export const tileUnits = (z: number) => 256 / 2 ** z;
 export const tileAt = (u: number, v: number, z: number): [number, number] => [Math.floor(u / tileUnits(z)), Math.floor(v / tileUnits(z))];
 
 const BASE_Z = 2;
-const MAX_LOADS = 8;
+const MAX_LOADS = 12;
 const UPLOADS_PER_FRAME = 2;
 const MAX_CACHED = 500;
-/** A tile is split into its four children once it covers more than this many screen pixels. */
-const SPLIT_PX = 360;
+/** A tile is split into its four children once it covers more than this many screen pixels (256 = pixel for pixel). */
+const SPLIT_PX = 300;
+/** A download the view stopped wanting this many frames ago is cancelled, so it doesn't hold up the tiles in view. */
+const STALE_FRAMES = 20;
+/** New tiles fade in over the blurrier tile under them instead of popping in. */
+const FADE_MS = 200;
 
 interface Entry {
   key: string;
@@ -31,6 +35,12 @@ interface Entry {
   mesh: THREE.Mesh | null;
   state: "queued" | "loading" | "ready" | "error";
   used: number;
+  /** Distance from the camera when last wanted: nearer tiles load first. */
+  near: number;
+  /** Cancels the download while it's loading. */
+  abort: AbortController | null;
+  /** When the tile appeared, for its fade-in (0 once faded in). */
+  shownAt: number;
 }
 
 /** 0 = day, 1 = night. One uniform shared by every tile material, so the whole map changes together. */
@@ -96,11 +106,12 @@ export class TileGround {
   private dirty = true;
   /** Tiles that finished downloading, turned into textures a few per frame so uploads don't stall the frame. */
   private arrived: { e: Entry; bitmap: ImageBitmap }[] = [];
+  /** Tiles still fading in. */
+  private fading = new Set<Entry>();
   private lastCam = new THREE.Matrix4();
   private frustum = new THREE.Frustum();
   private box = new THREE.Box3();
   private geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  private loader = new THREE.ImageBitmapLoader();
   private tint = new THREE.Color("#ffffff");
   private maxZ: number;
   private anisotropy = 1;
@@ -113,7 +124,6 @@ export class TileGround {
 
   constructor(private url: string, private meta: TileMeta) {
     this.maxZ = Math.max(...Object.keys(meta.ranges).map(Number));
-    this.loader.setOptions({ imageOrientation: "flipY" });
 
     this.oceanMat = withNight(new THREE.MeshBasicMaterial({ color: this.ocean, depthTest: false }));
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000).rotateX(-Math.PI / 2), this.oceanMat);
@@ -157,6 +167,11 @@ export class TileGround {
     }
   }
 
+  /** The most detailed zoom level the tiles have. */
+  get maxZoom() {
+    return this.maxZ;
+  }
+
   setAnisotropy(a: number) {
     this.anisotropy = a;
   }
@@ -184,13 +199,14 @@ export class TileGround {
 
   /** True when update() has work to do even if the camera didn't move (tiles arrived, or more are wanted). */
   wantsUpdate() {
-    return this.dirty || this.arrived.length > 0;
+    return this.dirty || this.arrived.length > 0 || this.fading.size > 0;
   }
 
   /** Picks the tiles to show for this camera and loads what's missing. Cheap when nothing moved. */
   update(camera: THREE.PerspectiveCamera, viewportH: number) {
     this.frame++;
     this.upload();
+    this.fade();
     if (!this.dirty && camera.matrixWorld.equals(this.lastCam)) return;
     this.lastCam.copy(camera.matrixWorld);
     this.dirty = false;
@@ -213,16 +229,23 @@ export class TileGround {
         for (let i = 0; i < 4; i++) visit(z + 1, x * 2 + (i & 1), y * 2 + (i >> 1));
         return;
       }
-      if (z > BASE_Z) want.push(this.entry(z, x, y));
+      if (z > BASE_Z) {
+        const e = this.entry(z, x, y);
+        e.near = d;
+        want.push(e);
+      }
     };
     const [[x0, y0], [x1, y1]] = this.meta.ranges[BASE_Z];
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) visit(BASE_Z, x, y);
 
-    // Show each wanted tile, or while it loads, its nearest loaded ancestor above the base layer.
+    // Show each wanted tile. While it loads or fades in, its nearest loaded ancestor above the base layer shows under it.
     const show = new Set<Entry>();
     for (const e of want) {
       e.used = this.frame;
-      if (e.state === "ready") { show.add(e); continue; }
+      if (e.state === "ready") {
+        show.add(e);
+        if (!e.shownAt) continue;
+      }
       for (let z = e.z - 1, x = e.x >> 1, y = e.y >> 1; z > BASE_Z; z--, x >>= 1, y >>= 1) {
         const a = this.entries.get(`${z}/${x}/${y}`);
         if (a?.state === "ready") { a.used = this.frame; show.add(a); break; }
@@ -230,9 +253,16 @@ export class TileGround {
     }
     for (const e of this.entries.values()) if (e.mesh) e.mesh.visible = show.has(e);
 
-    // Load the coarsest missing tiles first, nearest first within a level.
+    // Cancel downloads for tiles the view has moved away from, so the tiles in view get the connections.
+    for (const e of this.entries.values()) {
+      if (e.state === "loading" && this.frame - e.used > STALE_FRAMES) {
+        e.abort?.abort();
+        this.entries.delete(e.key);
+      }
+    }
+    // Load the tiles in view, nearest the camera first: those are the biggest on screen.
     const queue = want.filter((e) => e.state === "queued");
-    queue.sort((a, b) => a.z - b.z);
+    queue.sort((a, b) => a.near - b.near);
     for (const e of queue) {
       if (this.loading >= MAX_LOADS) break;
       this.load(e);
@@ -251,7 +281,8 @@ export class TileGround {
       tex.anisotropy = this.anisotropy;
       tex.flipY = false; // already flipped by the loader
       tex.needsUpdate = true;
-      const mat = withNight(new THREE.MeshBasicMaterial({ map: tex, color: this.tint, depthTest: false }));
+      // Blended in the opaque pass (custom blending, not `transparent`), so tiles keep their draw order under the buildings.
+      const mat = withNight(new THREE.MeshBasicMaterial({ map: tex, color: this.tint, depthTest: false, blending: THREE.CustomBlending, opacity: 0 }));
       const mesh = new THREE.Mesh(this.geo, mat);
       const S = tileUnits(e.z);
       mesh.scale.set(S, 1, S);
@@ -264,7 +295,25 @@ export class TileGround {
       e.tex = tex;
       e.mesh = mesh;
       e.state = "ready";
+      e.shownAt = performance.now();
+      this.fading.add(e);
       this.dirty = true;
+    }
+  }
+
+  /** Steps the fade-in of new tiles. A finished fade hides the blurrier tile under it on the next update. */
+  private fade() {
+    if (!this.fading.size) return;
+    const now = performance.now();
+    for (const e of this.fading) {
+      const mat = e.mesh?.material as THREE.MeshBasicMaterial | undefined;
+      const k = mat ? Math.min(1, (now - e.shownAt) / FADE_MS) : 1;
+      if (mat) mat.opacity = k;
+      if (k >= 1) {
+        e.shownAt = 0;
+        this.fading.delete(e);
+        this.dirty = true;
+      }
     }
   }
 
@@ -272,35 +321,45 @@ export class TileGround {
     const key = `${z}/${x}/${y}`;
     let e = this.entries.get(key);
     if (!e) {
-      e = { key, z, x, y, tex: null, mesh: null, state: "queued", used: this.frame };
+      e = { key, z, x, y, tex: null, mesh: null, state: "queued", used: this.frame, near: 0, abort: null, shownAt: 0 };
       this.entries.set(key, e);
     }
     return e;
   }
 
+  /** Downloads a tile and decodes it off the main thread. The download can be cancelled if the view moves on. */
   private load(e: Entry) {
     e.state = "loading";
     this.loading++;
-    this.loader.load(
-      this.tileUrl(e.z, e.x, e.y),
-      (bitmap) => {
-        this.loading--;
-        if (!this.entries.has(e.key)) { bitmap.close(); return; }
+    const ctl = new AbortController();
+    e.abort = ctl;
+    fetch(this.tileUrl(e.z, e.x, e.y), { signal: ctl.signal })
+      .then((r) => {
+        if (!r.ok) throw new Error(`tile ${r.status}`);
+        return r.blob();
+      })
+      .then((blob) => createImageBitmap(blob, { imageOrientation: "flipY" }))
+      .then((bitmap) => {
+        if (!this.entries.has(e.key) || ctl.signal.aborted) { bitmap.close(); return; }
         this.arrived.push({ e, bitmap });
-      },
-      undefined,
-      () => {
-        this.loading--;
+      })
+      .catch(() => {
+        if (ctl.signal.aborted) return;
         e.state = "error";
         this.dirty = true;
-      },
-    );
+      })
+      .finally(() => {
+        this.loading--;
+        e.abort = null;
+        this.dirty = true;
+      });
   }
 
   private evict() {
     if (this.entries.size <= MAX_CACHED) return;
     const old = [...this.entries.values()].filter((e) => e.used < this.frame && e.state !== "loading").sort((a, b) => a.used - b.used);
     for (const e of old.slice(0, this.entries.size - MAX_CACHED)) {
+      this.fading.delete(e);
       if (e.mesh) {
         this.group.remove(e.mesh);
         (e.mesh.material as THREE.Material).dispose();

@@ -5,6 +5,7 @@ import { toWorldX, toWorldZ } from "./coords";
 import { LabelLayer } from "./labels";
 import type { PinLayer } from "./pins";
 import { STATE } from "./pins";
+import { tileUnits } from "./tiles";
 import type { MapTime, World } from "./world";
 
 export interface ViewEvents {
@@ -14,6 +15,11 @@ export interface ViewEvents {
   onCamera?(): void;
 }
 
+/**
+ * How far past the most detailed map tiles you can zoom in (1 = a tile pixel per screen pixel). Further in, the tiles
+ * only get blurrier: there's no sharper map to load.
+ */
+const MAX_OVERZOOM = 1.4;
 /** Highest render resolution: sharper than this costs a lot of GPU time for little visible gain. */
 const MAX_DPR = 1.75;
 /** The selected pin's pulse is redrawn at about 30 fps while nothing else moves. */
@@ -312,6 +318,9 @@ export class MapView {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    // Closest zoom: where a tile of the most detailed level is drawn at MAX_OVERZOOM screen pixels per tile pixel.
+    const pxPerUnitAt1 = h / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2));
+    this.controls.minDistance = Math.max(6, (tileUnits(this.world.ground.maxZoom) * pxPerUnitAt1) / (256 * MAX_OVERZOOM));
     this.layer.setViewport(h);
     this.labels.resize(w, h, Math.min(window.devicePixelRatio, 2));
     this.covered = null;
