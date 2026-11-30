@@ -487,7 +487,8 @@ export class App {
     if (p?.real) parts.push(sec(p.realUnconfirmed ? "Real-life inspiration (unconfirmed)" : "Real-life inspiration", el("p", {}, p.real)));
     // Videos
     const moreClips = clips.slice(1);
-    if (isSecret || moreClips.length || ytSearch) {
+    // The banner already offers a YouTube search when there are no clips, so this section is for clips and secrets.
+    if (isSecret || clips.length) {
       parts.push(sec("Videos",
         moreClips.length ? el("div", { class: "d-clips" }, ...moreClips.map((c) =>
           el("a", { class: "clip-row", href: `https://www.youtube.com/watch?v=${encodeURIComponent(c.youtube)}&t=${Math.floor(c.start ?? 0)}s`, target: "_blank", rel: "noopener noreferrer" },
