@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
+import { Line2 } from "three/examples/jsm/lines/Line2.js";
+import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import type { Pin, WorldData } from "../types";
-import { toWorldX, toWorldZ } from "./coords";
+import { CX, CY, toWorldX, toWorldZ } from "./coords";
 import { LabelLayer } from "./labels";
 import type { PinLayer } from "./pins";
 import { STATE } from "./pins";
@@ -58,6 +61,8 @@ export class MapView {
   private zoomAnim: { at: THREE.Vector3; left: number } | null = null;
   /** The map still gliding after a flick (world units per ms). */
   private inertia: { x: number; z: number } | null = null;
+  /** The drawn route: a dark outline line under a pink one, both a fixed width on screen. */
+  private route: Line2[] = [];
   private ray = new THREE.Raycaster();
   private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private ndc = new THREE.Vector2();
@@ -187,6 +192,61 @@ export class MapView {
 
   flyToPin(p: Pin, dist = 70) {
     this.goTo(new THREE.Vector3(toWorldX(p.x), 0, toWorldZ(p.y)), dist, true);
+  }
+
+  /** The map point in the middle of the view (map units). */
+  centre() {
+    const t = this.controls.target;
+    return { x: t.x + CX, y: t.z + CY };
+  }
+
+  /** Draws a route through these places in order, with numbered stops; null clears it. */
+  setRoute(stops: Pin[] | null) {
+    for (const line of this.route) {
+      this.scene.remove(line);
+      line.geometry.dispose();
+      line.material.dispose();
+    }
+    this.route = [];
+    this.labels.setStops(stops ?? []);
+    if (stops && stops.length > 1) {
+      const pos: number[] = [];
+      for (const p of stops) pos.push(toWorldX(p.x), 0.02, toWorldZ(p.y));
+      const w = this.host.clientWidth, h = this.host.clientHeight;
+      for (const [width, colour, opacity, order] of [[7, 0x1b1030, 0.75, 4], [3.5, 0xff4fa0, 1, 5]] as const) {
+        const geo = new LineGeometry();
+        geo.setPositions(pos);
+        const mat = new LineMaterial({ color: colour, linewidth: width, worldUnits: false, transparent: true, opacity, depthTest: false, depthWrite: false });
+        mat.resolution.set(w, h);
+        const line = new Line2(geo, mat);
+        line.renderOrder = order;
+        line.frustumCulled = false;
+        this.scene.add(line);
+        this.route.push(line);
+      }
+    }
+    this.needsRender = this.labelsDirty = true;
+  }
+
+  /** Flies to show all these places, in the part of the screen the panel doesn't cover. */
+  fit(places: Pin[]) {
+    if (!places.length) return;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of places) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    const W = this.host.clientWidth, H = this.host.clientHeight;
+    // Width covered by panels on the left of the map.
+    const boxes = this.coveredBoxes();
+    let cover = 0;
+    for (let i = 0; i < boxes.length; i += 4) if (boxes[i] < 40 && boxes[i + 2] < W * 0.6) cover = Math.max(cover, boxes[i + 2]);
+    const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    const spanX = x1 - x0 + 24, spanY = y1 - y0 + 24;
+    const c = this.controls;
+    const dist = THREE.MathUtils.clamp(Math.max(spanY / (2 * tanH), (spanX * H) / (2 * tanH * Math.max(200, W - cover))) * 1.2, 60, c.maxDistance);
+    // Shift the target left so the places sit in the middle of the uncovered part.
+    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0).setY(0).normalize();
+    const shift = (cover / 2) * ((2 * tanH * dist) / H);
+    const target = new THREE.Vector3(toWorldX((x0 + x1) / 2), 0, toWorldZ((y0 + y1) / 2)).addScaledVector(right, -shift);
+    this.goTo(target, dist, true, 1100);
   }
 
   /** Zoom buttons: glide in or out around the middle of the view. */
@@ -323,6 +383,7 @@ export class MapView {
     this.controls.minDistance = Math.max(6, (tileUnits(this.world.ground.maxZoom) * pxPerUnitAt1) / (256 * MAX_OVERZOOM));
     this.layer.setViewport(h);
     this.labels.resize(w, h, Math.min(window.devicePixelRatio, 2));
+    for (const line of this.route) line.material.resolution.set(w, h);
     this.covered = null;
     this.screenDirty = this.labelsDirty = this.needsRender = true;
   }
