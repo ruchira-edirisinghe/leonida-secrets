@@ -631,8 +631,8 @@ export class App {
         ytSearch && clips.length ? link(ytSearch, "More videos on YouTube ↗", "ext") : false,
       ));
     }
-    if (p?.shot) parts.push(sec("Screenshot", link(p.shot, "View it on Open GTA 6 Map ↗", "ext")));
-    if (p?.page && p.photos) parts.push(sec("Photos", link(p.page, "In-game and real-life photos on GTA VI Landmarks ↗", "ext")));
+    if (p?.shot) parts.push(sec("Screenshot", this.sourceCard("link", "In-game screenshot", "Opens on Open GTA 6 Map", p.shot)));
+    if (p?.page && p.photos) parts.push(sec("Photos", this.sourceCard("place", "In-game and real-life photos", "Opens on GTA VI Landmarks", p.page)));
     // Connected & nearby
     const related = (info.related ?? []).map((id) => this.pinById.get(id)).filter((x): x is Pin => !!x);
     if (related.length) parts.push(sec("Connected", this.pinButtons(related)));
@@ -698,19 +698,33 @@ export class App {
     ));
   }
 
+  /** One source as a card: icon, title, a line of detail, and a licence badge or an outbound arrow. The whole card is the link. */
+  private sourceCard(kind: "data" | "article" | "link" | "place" | "position" | "site", title: string, sub: string, href?: string, badge?: string) {
+    const ICON = { data: "db", article: "article", link: "link", place: "pin", position: "pin", site: "globe" } as const;
+    const body: (HTMLElement | false)[] = [
+      el("span", { class: "src-ic" }, icon(ICON[kind])),
+      el("span", { class: "src-main" }, el("b", {}, title), sub ? el("small", {}, sub) : false),
+      badge ? el("span", { class: "src-badge" }, badge) : href ? el("span", { class: "src-go" }, icon("ext")) : false,
+    ];
+    const url = href && safeUrl(href);
+    return url
+      ? el("a", { class: `src src-${kind}`, href: url, target: "_blank", rel: "noopener noreferrer" }, ...body)
+      : el("div", { class: `src src-${kind}` }, ...body);
+  }
+
   private sourcesBlock(p: Pin | null, info: SecretInfo & { id: string }, title: string) {
     const items: HTMLElement[] = [];
     const ds = p?.src ? this.credits.datasets.find((d) => d.id === p.src) : null;
-    if (ds) items.push(el("li", {}, link(ds.repo, ds.name), ` by ${ds.author} · `, link(ds.licenceUrl, ds.licence)));
+    if (ds) items.push(this.sourceCard("data", ds.name, `Map data by ${ds.author}`, ds.repo, ds.licence));
     for (const r of info.refs ?? []) {
       const ref = this.refById.get(r);
-      if (ref) items.push(el("li", {}, link(ref.url, ref.title), ` · ${ref.author ? `${ref.author}, ` : ""}${ref.publisher}`));
+      if (ref) items.push(this.sourceCard("article", ref.title, [ref.publisher, ref.author].filter(Boolean).join(" · "), ref.url));
     }
-    for (const u of p?.links ?? []) if (safeUrl(u)) items.push(el("li", {}, link(u, hostOf(u))));
-    if (p?.page) items.push(el("li", {}, link(p.page, "This place on GTA VI Landmarks")));
+    for (const u of p?.links ?? []) if (safeUrl(u)) items.push(this.sourceCard("link", hostOf(u), "Linked by the map data", u));
+    if (p?.page) items.push(this.sourceCard("place", "This place on GTA VI Landmarks", "Photos, notes and the exact in-game address", p.page));
     if (p?.near) {
       const nearSrc = this.credits.datasets.find((d) => d.id === this.pinById.get(p.near!.id)?.src)?.name ?? "the map data";
-      items.push(el("li", {}, `Position: next to “${p.near.name}” from ${nearSrc}`));
+      items.push(this.sourceCard("position", `Placed next to “${p.near.name}”`, `The report names no exact spot, so the pin uses that place from ${nearSrc}.`));
     }
 
     const issue = REPO_URL
@@ -718,8 +732,12 @@ export class App {
       : "";
     return el("section", { class: "d-sec d-sources" },
       el("h3", {}, "Sources"),
-      el("ul", {}, ...items),
-      issue && link(issue, "Suggest a fix or add a clip ↗", "ext"),
+      items.length ? el("ul", { class: "src-list" }, ...items.map((i) => el("li", {}, i))) : el("p", { class: "muted" }, "No source listed yet."),
+      issue && el("a", { class: "src-fix", href: issue, target: "_blank", rel: "noopener noreferrer" },
+        icon("edit"),
+        el("span", {}, el("b", {}, "Spotted a mistake or have a clip?"), el("small", {}, "Suggest a fix on GitHub")),
+        icon("ext"),
+      ),
     );
   }
 
