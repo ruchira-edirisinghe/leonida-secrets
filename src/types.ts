@@ -52,6 +52,8 @@ export interface Pin extends SecretInfo {
   page?: string;
   /** The source page has in-game and/or real-life photos. */
   photos?: boolean;
+  /** You can go inside this building in the game (gtadb's "enterable" tag). */
+  enter?: boolean;
 }
 
 export interface Unplaced extends SecretInfo {
