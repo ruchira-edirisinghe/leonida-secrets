@@ -1,30 +1,7 @@
 import * as THREE from "three";
 import type { Kind, Pin } from "../types";
 import { PIN_H, toWorldX, toWorldZ } from "./coords";
-
-const COLS = 8;
-const CELL = 64;
-
-/** Draws every kind's emoji into one texture so all pins render in a single draw call. */
-function makeAtlas(kinds: Kind[]): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = c.height = COLS * CELL;
-  const g = c.getContext("2d")!;
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.font = `${CELL * 0.62}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-  kinds.forEach((k, i) => {
-    const x = (i % COLS) * CELL + CELL / 2;
-    const y = Math.floor(i / COLS) * CELL + CELL / 2 + CELL * 0.04;
-    g.fillText(k.icon, x, y);
-  });
-  const t = new THREE.CanvasTexture(c);
-  t.flipY = false;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.generateMipmaps = false;
-  t.minFilter = THREE.LinearFilter;
-  return t;
-}
+import { makeMarkerAtlas, MARKER_FRAG } from "./markers";
 
 const VERT = /* glsl */ `
 attribute vec3 aColor;
@@ -43,29 +20,6 @@ void main() {
   if (aState > 1.5) s = aSize * max(uScale, 0.9) * 1.45;
   if (aState < -0.5) { s = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
   gl_PointSize = s * uDpr;
-}`;
-
-const FRAG = /* glsl */ `
-uniform sampler2D uAtlas;
-varying vec3 vColor;
-varying float vIcon;
-varying float vState;
-void main() {
-  vec2 c = gl_PointCoord * 2.0 - 1.0;
-  float r = length(c);
-  if (r > 1.0) discard;
-  float edge = 1.0 - smoothstep(0.9, 1.0, r);
-  vec3 col = r > 0.8 ? vec3(1.0) : vColor;
-  if (vState > 1.5 && r > 0.78) col = vec3(1.0, 0.86, 0.32);
-  vec2 local = (gl_PointCoord - 0.5) * 1.25 + 0.5;
-  float cols = ${COLS}.0;
-  vec2 cell = vec2(mod(vIcon, cols), floor(vIcon / cols));
-  vec4 icon = texture2D(uAtlas, (cell + clamp(local, 0.0, 1.0)) / cols);
-  float inside = step(0.0, local.x) * step(local.x, 1.0) * step(0.0, local.y) * step(local.y, 1.0) * step(r, 0.8);
-  col = mix(col, icon.rgb, icon.a * inside);
-  float a = edge;
-  if (vState > 0.5 && vState < 1.5) { col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), 0.75); a *= 0.42; }
-  gl_FragColor = vec4(col, a);
 }`;
 
 const HALO_FRAG = /* glsl */ `
@@ -112,7 +66,7 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
     tmp.set(k.colour).convertSRGBToLinear();
     colors.set([tmp.r, tmp.g, tmp.b], i * 3);
     icons[i] = kindIndex.get(p.kind) ?? 0;
-    sizes[i] = secret ? 30 : 22;
+    sizes[i] = secret ? 40 : 30;
   });
 
   const geo = new THREE.BufferGeometry();
@@ -124,14 +78,14 @@ export function buildPins(pins: Pin[], kinds: Kind[]): PinLayer {
   stateAttr.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute("aState", stateAttr);
 
-  const uniforms = { uAtlas: { value: makeAtlas(kinds) }, uDpr: { value: 1 }, uScale: { value: 1 }, uTime: { value: 0 } };
-  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, transparent: true, depthTest: false, depthWrite: false });
+  const uniforms = { uAtlas: { value: makeMarkerAtlas(kinds) }, uDpr: { value: 1 }, uScale: { value: 1 }, uTime: { value: 0 } };
+  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: MARKER_FRAG, uniforms, transparent: true, depthTest: false, depthWrite: false });
   const points = new THREE.Points(geo, mat);
   points.renderOrder = 10;
   points.frustumCulled = false;
 
   // Pulsing halo, secrets only: a second point cloud sharing the same buffers.
-  const haloSizes = new Float32Array(n).map((_, i) => (pins[i].kind === "secret" ? 64 : 0));
+  const haloSizes = new Float32Array(n).map((_, i) => (pins[i].kind === "secret" ? 84 : 0));
   const haloGeo = new THREE.BufferGeometry();
   haloGeo.setAttribute("position", geo.getAttribute("position"));
   haloGeo.setAttribute("aColor", geo.getAttribute("aColor"));
