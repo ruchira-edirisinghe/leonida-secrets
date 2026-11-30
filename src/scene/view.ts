@@ -19,6 +19,13 @@ const MAX_DPR = 1.75;
 /** The selected pin's pulse is redrawn at about 30 fps while nothing else moves. */
 const PULSE_MS = 33;
 
+/** Wheel zoom: how much one pixel of wheel movement zooms (a mouse notch of 100 px is about 1.27x). */
+const ZOOM_RATE = 0.0024;
+/** How quickly a queued zoom glides in (per second; higher is snappier). */
+const ZOOM_EASE = 14;
+/** How long a flicked map keeps gliding (ms for the speed to drop to about a third). */
+const GLIDE_MS = 240;
+
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const POLAR_3D = 0.98;
 const POLAR_2D = 0.0001;
@@ -39,6 +46,13 @@ export class MapView {
    * the input event, so the controls.update() in the next frame has nothing left to report.
    */
   private controlsMoved = false;
+  /** Zoom still to glide in (natural log of the distance factor), about a fixed ground point under the cursor. */
+  private zoomAnim: { at: THREE.Vector3; left: number } | null = null;
+  /** The map still gliding after a flick (world units per ms). */
+  private inertia: { x: number; z: number } | null = null;
+  private ray = new THREE.Raycaster();
+  private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  private ndc = new THREE.Vector2();
   /** Screen boxes of panels over the map, cached until a panel or the window changes. */
   private covered: number[] | null = null;
   private lastPulse = 0;
@@ -88,6 +102,8 @@ export class MapView {
     this.controls.maxDistance = 1100;
     this.controls.maxPolarAngle = 1.25;
     this.controls.zoomToCursor = true;
+    // Left drag and the mouse wheel are handled here (grab panning, gliding zoom); the controls keep rotate and touch.
+    this.controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
     this.controls.addEventListener("change", () => { this.controlsMoved = true; });
     // The user grabbed the map (drag, wheel or pinch) during a flight: stop the flight and hand over from here,
     // instead of queueing their input and jumping when the flight ends.
@@ -157,10 +173,66 @@ export class MapView {
     this.goTo(new THREE.Vector3(toWorldX(p.x), 0, toWorldZ(p.y)), dist, true);
   }
 
+  /** Zoom buttons: glide in or out around the middle of the view. */
   zoom(factor: number) {
-    const c = this.controls;
-    const dist = THREE.MathUtils.clamp(this.camera.position.distanceTo(c.target) * factor, c.minDistance, c.maxDistance);
-    this.goTo(c.target.clone(), dist, true, 280);
+    this.queueZoom(this.controls.target.clone(), Math.log(factor));
+  }
+
+  private distance() {
+    return this.camera.position.distanceTo(this.controls.target);
+  }
+
+  /** The point on the ground under a screen position (false when that's sky or too far towards the horizon). */
+  private groundAt(x: number, y: number, out: THREE.Vector3): boolean {
+    this.ndc.set((x / this.host.clientWidth) * 2 - 1, 1 - (y / this.host.clientHeight) * 2);
+    this.camera.updateMatrixWorld();
+    this.ray.setFromCamera(this.ndc, this.camera);
+    if (!this.ray.ray.intersectPlane(this.ground, out)) return false;
+    return out.distanceTo(this.controls.target) < this.distance() * 8;
+  }
+
+  /** Adds zoom to glide in about a ground point. Wheel notches add up, within the zoom limits. */
+  private queueZoom(at: THREE.Vector3, amount: number) {
+    this.tween = null;
+    this.inertia = null;
+    const c = this.controls, d = this.distance();
+    const left = THREE.MathUtils.clamp((this.zoomAnim?.left ?? 0) + amount, Math.log(c.minDistance / d), Math.log(c.maxDistance / d));
+    this.zoomAnim = { at, left };
+  }
+
+  /** Moves the camera and the point it looks at together, across the ground. */
+  private shift(dx: number, dz: number) {
+    this.camera.position.x += dx;
+    this.camera.position.z += dz;
+    this.controls.target.x += dx;
+    this.controls.target.z += dz;
+  }
+
+  /** One frame of gliding zoom and of a flick's momentum. True when the camera moved. */
+  private glide(dt: number): boolean {
+    let moved = false;
+    const z = this.zoomAnim;
+    if (z) {
+      let step = z.left * (1 - Math.exp(-dt * ZOOM_EASE));
+      if (Math.abs(z.left - step) < 0.002) { step = z.left; this.zoomAnim = null; } else z.left -= step;
+      // Scaling camera and target about the ground point keeps that point fixed on screen (zoom to the cursor).
+      const c = this.controls, d = this.distance();
+      const s = THREE.MathUtils.clamp(d * Math.exp(step), c.minDistance, c.maxDistance) / d;
+      this.camera.position.sub(z.at).multiplyScalar(s).add(z.at);
+      c.target.sub(z.at).multiplyScalar(s).add(z.at);
+      moved = true;
+    }
+    const v = this.inertia;
+    if (v) {
+      const ms = dt * 1000;
+      this.shift(v.x * ms, v.z * ms);
+      const decay = Math.exp(-ms / GLIDE_MS);
+      v.x *= decay;
+      v.z *= decay;
+      if (Math.hypot(v.x, v.z) * 16 < this.distance() * 2e-4) this.inertia = null;
+      moved = true;
+    }
+    return moved;
   }
 
   resetNorth() {
@@ -239,8 +311,9 @@ export class MapView {
       this.camera.lookAt(this.controls.target);
       if (k >= 1) this.tween = null;
       moved = true;
-    } else if (this.controls.update()) {
-      moved = true;
+    } else {
+      if (this.glide(dt)) moved = true;
+      if (this.controls.update()) moved = true;
     }
     if (this.controlsMoved) {
       this.controlsMoved = false;
@@ -323,8 +396,63 @@ export class MapView {
   private bindPointer() {
     const el = this.renderer.domElement;
     // The canvas fills the stage, so its position only changes on resize: no layout reads per pointer event.
-    const local = (e: PointerEvent) => ({ x: e.clientX - this.origin.x, y: e.clientY - this.origin.y });
-    el.addEventListener("pointerdown", (e) => (this.down = local(e)));
+    const local = (e: MouseEvent) => ({ x: e.clientX - this.origin.x, y: e.clientY - this.origin.y });
+
+    // Mouse wheel: zoom glides towards the point under the cursor. Caught before the controls see it.
+    this.host.addEventListener("wheel", (e) => {
+      if (e.target !== el) return;
+      e.preventDefault();
+      e.stopPropagation();
+      let d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 600 : 1);
+      if (e.ctrlKey) d *= 3; // a trackpad pinch sends small steps
+      const p = local(e);
+      const at = new THREE.Vector3();
+      if (!this.groundAt(p.x, p.y, at)) at.copy(this.controls.target);
+      this.queueZoom(at, THREE.MathUtils.clamp(d, -300, 300) * ZOOM_RATE);
+    }, { capture: true, passive: false });
+
+    // Grab panning: the ground point under the cursor stays under it, and a flick keeps the map gliding.
+    const grab = { on: false, id: 0, at: new THREE.Vector3(), now: new THREE.Vector3(), trail: [] as { t: number; x: number; z: number }[] };
+    el.addEventListener("pointerdown", (e) => {
+      this.down = local(e);
+      if (e.pointerType === "touch" || e.button !== 0) return;
+      this.tween = null;
+      this.inertia = null;
+      this.zoomAnim = null;
+      if (!this.groundAt(this.down.x, this.down.y, grab.at)) return;
+      grab.on = true;
+      grab.id = e.pointerId;
+      grab.trail.length = 0;
+      el.setPointerCapture(e.pointerId);
+      el.style.cursor = "grabbing";
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!grab.on || e.pointerId !== grab.id) return;
+      const p = local(e);
+      if (!this.groundAt(p.x, p.y, grab.now)) return;
+      const dx = grab.at.x - grab.now.x, dz = grab.at.z - grab.now.z;
+      this.shift(dx, dz);
+      this.controlsMoved = true;
+      grab.trail.push({ t: e.timeStamp, x: dx, z: dz });
+      if (grab.trail.length > 12) grab.trail.shift();
+    });
+    const release = (e: PointerEvent) => {
+      if (!grab.on || e.pointerId !== grab.id) return;
+      grab.on = false;
+      el.style.cursor = this.hoverIdx >= 0 ? "pointer" : "";
+      // Speed over the last moments of the drag; a drag that stopped before release doesn't glide.
+      const now = e.timeStamp, recent = grab.trail.filter((s) => now - s.t < 100);
+      if (e.type !== "pointerup" || recent.length < 3 || now - recent[recent.length - 1].t > 50) return;
+      const span = recent[recent.length - 1].t - recent[0].t;
+      if (span <= 0) return;
+      let x = 0, z = 0;
+      for (let i = 1; i < recent.length; i++) { x += recent[i].x; z += recent[i].z; }
+      const max = this.distance() * 0.004, speed = Math.hypot(x, z) / span;
+      const k = speed > max ? max / speed : 1;
+      this.inertia = { x: (x / span) * k, z: (z / span) * k };
+    };
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
     // Hover is checked at most once per frame, and not while dragging the map.
     let hoverAt: { x: number; y: number } | null = null;
     const hover = () => {
