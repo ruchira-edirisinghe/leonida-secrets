@@ -23,7 +23,7 @@ interface Palette {
 // The ground is the map tiles; these only set the sky, the light and how the tiles and buildings are tinted.
 export const PALETTES: Record<ThemeName, Palette> = {
   dusk: {
-    sky: "#2a1838", tint: "#c7a6dc", building: "#b39ad6", emissive: "#2a1640",
+    sky: "#3b2352", tint: "#f2c9e6", building: "#cdb3ea", emissive: "#2a1640",
     hemiSky: "#ffd2e6", hemiGround: "#2c1d4a", sun: "#ffb486",
   },
   day: {
