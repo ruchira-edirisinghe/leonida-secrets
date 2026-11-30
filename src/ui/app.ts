@@ -1,6 +1,7 @@
 import { DEFAULT_KINDS, NEARBY_RADIUS, REPO_URL } from "../config";
 import { countByKind, nearby, pinVisible, searchPins, unitsToMetres, type FilterState } from "../filters";
 import type { PinLayer } from "../scene/pins";
+import { markerDataUrl } from "../scene/markers";
 import { STATE } from "../scene/pins";
 import type { MapView } from "../scene/view";
 import { exportProgress, importProgress, save, type Saved } from "../store";
@@ -17,6 +18,7 @@ export class App {
   private kindByKey: Map<string, Kind>;
   private pinById: Map<string, Pin>;
   private refById: Map<string, Credits["references"][number]>;
+  private markerUrls = new Map<string, string>();
   private view!: MapView;
 
   constructor(
@@ -71,6 +73,14 @@ export class App {
     return this.root.querySelector(sel) as T;
   }
 
+  /** The category's map marker as an image, for lists and panels. */
+  private marker(kindKey: string, big = false) {
+    let url = this.markerUrls.get(kindKey);
+    const k = this.kindByKey.get(kindKey);
+    if (!url && k) this.markerUrls.set(kindKey, (url = markerDataUrl(k, 96)));
+    return el("img", { class: big ? "mk big" : "mk", src: url ?? "", alt: "", width: big ? 44 : 28, height: big ? 44 : 28 });
+  }
+
   private bindChrome() {
     const search = this.q<HTMLInputElement>("#search");
     const results = this.q<HTMLElement>("#search-results");
@@ -79,7 +89,7 @@ export class App {
       results.replaceChildren(
         ...hits.map((p) =>
           el("button", { class: "result", type: "button", onclick: () => { this.select(p, true); results.hidden = true; search.blur(); } },
-            el("span", { class: "dot", style: `--c:${this.kindByKey.get(p.kind)?.colour}` }, this.kindByKey.get(p.kind)?.icon ?? ""),
+            this.marker(p.kind),
             el("span", { class: "r-main" }, el("b", {}, p.title ?? p.name), el("small", {}, [p.type, p.area].filter(Boolean).join(" · "))),
           ),
         ),
@@ -102,21 +112,31 @@ export class App {
       if (e.key === "Escape" && !typing) this.select(null);
     });
 
-    const mode = this.q<HTMLButtonElement>("#mode");
-    const setModeLabel = () => { mode.textContent = this.saved.mode === "3d" ? "2D" : "3D"; mode.setAttribute("aria-label", `Switch to ${mode.textContent} view`); };
-    mode.addEventListener("click", () => { this.saved.mode = this.saved.mode === "3d" ? "2d" : "3d"; this.view.setMode(this.saved.mode); setModeLabel(); save(this.saved); });
-    setModeLabel();
-    this.view.setMode(this.saved.mode);
-
-    const theme = this.q<HTMLButtonElement>("#theme");
-    const applyTheme = () => {
-      document.documentElement.dataset.map = this.saved.theme;
-      theme.textContent = this.saved.theme === "dusk" ? "☀" : "☾";
-      theme.setAttribute("aria-label", this.saved.theme === "dusk" ? "Day map" : "Dusk map");
-      this.view.setTheme(this.saved.theme);
+    const m2 = this.q<HTMLButtonElement>("#mode-2d"), m3 = this.q<HTMLButtonElement>("#mode-3d");
+    const setMode = (m: "2d" | "3d") => {
+      this.saved.mode = m;
+      m2.setAttribute("aria-pressed", String(m === "2d"));
+      m3.setAttribute("aria-pressed", String(m === "3d"));
+      this.view.setMode(m);
+      save(this.saved);
     };
-    theme.addEventListener("click", () => { this.saved.theme = this.saved.theme === "dusk" ? "day" : "dusk"; applyTheme(); save(this.saved); });
-    applyTheme();
+    m2.addEventListener("click", () => setMode("2d"));
+    m3.addEventListener("click", () => setMode("3d"));
+    setMode(this.saved.mode);
+
+    const tDay = this.q<HTMLButtonElement>("#theme-day"), tDusk = this.q<HTMLButtonElement>("#theme-dusk");
+    const setTheme = (t: "day" | "dusk") => {
+      this.saved.theme = t;
+      document.documentElement.dataset.map = t;
+      tDay.setAttribute("aria-pressed", String(t === "day"));
+      tDusk.setAttribute("aria-pressed", String(t === "dusk"));
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "day" ? "#fffaf3" : "#1b1030");
+      this.view.setTheme(t);
+      save(this.saved);
+    };
+    tDay.addEventListener("click", () => setTheme("day"));
+    tDusk.addEventListener("click", () => setTheme("dusk"));
+    setTheme(this.saved.theme);
 
     this.q("#zoom-in").addEventListener("click", () => this.view.zoom(0.6));
     this.q("#zoom-out").addEventListener("click", () => this.view.zoom(1.6));
@@ -224,7 +244,7 @@ export class App {
             const input = el("input", { type: "checkbox", id, checked: this.filter.kinds.has(k.key) }) as HTMLInputElement;
             input.addEventListener("change", () => { input.checked ? this.filter.kinds.add(k.key) : this.filter.kinds.delete(k.key); this.persist(); this.applyStates(); });
             return el("label", { class: "kind", for: id }, input,
-              el("span", { class: "dot", style: `--c:${k.colour}` }, k.icon),
+              this.marker(k.key),
               el("span", { class: "k-name" }, k.name),
               el("span", { class: "k-count" }, k.pinnable && c.found ? `${c.found}/${c.total}` : c.total),
             );
@@ -281,7 +301,7 @@ export class App {
           const c = counts.get(k.key)!;
           const p = Math.round((c.found / c.total) * 100);
           return el("li", {},
-            el("span", { class: "dot", style: `--c:${k.colour}` }, k.icon),
+            this.marker(k.key),
             el("span", { class: "k-name" }, k.name),
             el("span", { class: "k-count" }, `${c.found}/${c.total}`),
             el("div", { class: "bar thin" }, el("i", { style: `width:${p}%;--c:${k.colour}` })),
@@ -423,7 +443,7 @@ export class App {
   private pinButtons(pins: Pin[], extra?: string[]) {
     return el("ul", { class: "mini-list" }, ...pins.map((x, i) =>
       el("li", {}, el("button", { type: "button", onclick: () => this.select(x, true) },
-        el("span", { class: "dot", style: `--c:${this.kindByKey.get(x.kind)?.colour}` }, this.kindByKey.get(x.kind)?.icon ?? ""),
+        this.marker(x.kind),
         el("span", {}, x.title ?? x.name),
         extra && el("small", {}, extra[i]),
       )),
@@ -468,7 +488,7 @@ export class App {
       el("p", { class: "hint" }, "Listed so you can compare. Nothing is copied from maps that don't offer an open licence."),
       el("ul", { class: "ref-list" }, ...c.sites.map((s) => el("li", {}, link(s.url, s.name), ` · ${s.licence} · ${s.imported ? "imported" : "not copied"}. ${s.note}`))),
       el("h3", {}, "Software"),
-      el("p", {}, link("https://threejs.org", "three.js"), " (MIT) renders the 3D map."),
+      el("p", {}, link("https://threejs.org", "three.js"), " (MIT) renders the 3D map. Marker icons are drawn from ", link("https://tabler.io/icons", "Tabler Icons"), " (MIT). Text is set in ", link("https://fonts.google.com/specimen/Barlow", "Barlow"), " (SIL Open Font License)."),
       el("h3", {}, "Disclaimer"),
       el("p", { class: "hint" }, "Fan-made and unofficial. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related names are trademarks of Take-Two Interactive. No Rockstar map art, logos or in-game screenshots are hosted here; screenshots open on their source site."),
       el("p", { class: "hint" }, `Map data pinned on ${c.dataPinnedAt}.`),
