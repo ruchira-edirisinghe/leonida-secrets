@@ -12,7 +12,7 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Export / import progress | Some | ✅ JSON progress file |
 | Notes on pins | leonida-map-marker | ✅ Saved in the browser |
 | Easter egg layer | gta6map.city, everyeasteregg, GTABase | ✅ Secrets & Myths with **status per secret** |
-| Sources for each pin | Rare | ✅ Dataset + licence + cited articles on every pin |
+| Sources for each pin | Rare | ✅ Dataset + licence + cited articles on every pin, as source cards; a credits dialog with every dataset, article and tool |
 | Myths and unplaced secrets | Rare | ✅ Listed separately, never given made-up coordinates |
 | Video proof per secret | Rare | ✅ YouTube embeds at a timestamp (add clips in `data/secrets.json`) |
 | Nearby radar | lociAI community map | ✅ Nearby pins with distance in metres |
@@ -31,6 +31,8 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Floating side panel | gta6map.city | ✅ Map and Secrets tabs, progress rows, quick views, secrets grouped by theme, folds away |
 | Phone layout | Most maps | ✅ Bottom sheets |
 | Suggest a fix | Some | ✅ Prefilled GitHub issue per pin |
+| Hide unnamed places | — | ✅ On by default: clears 3,422 unnamed buildings off the map |
+| Quick guide | Some | ✅ Four steps on the first visit, reopened with the ? button; hints in both tabs |
 
 ## Planned
 
