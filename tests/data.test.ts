@@ -1,0 +1,65 @@
+// Checks the built data in public/data. Run `npm run data` first (npm run build does it).
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { Credits, PinData, WorldData } from "../src/types";
+
+const read = <T>(f: string): T => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url), "utf8"));
+const pins = read<PinData>("pins.json");
+const credits = read<Credits>("credits.json");
+const world = read<WorldData>("world.json");
+const curated = JSON.parse(readFileSync(new URL("../data/secrets.json", import.meta.url), "utf8")).secrets as { id: string }[];
+
+describe("built data", () => {
+  it("has unique pin ids", () => {
+    const ids = pins.pins.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("credits every pin to a dataset or to cited references", () => {
+    const datasets = new Set(credits.datasets.map((d) => d.id));
+    const bad = pins.pins.filter((p) => !(p.src && datasets.has(p.src)) && !(p.refs?.length));
+    expect(bad.map((p) => p.id)).toEqual([]);
+  });
+
+  it("resolves every reference a secret cites", () => {
+    const refs = new Set(credits.references.map((r) => r.id));
+    const all = [...pins.pins, ...pins.unplaced];
+    const missing = all.flatMap((p) => (p.refs ?? []).filter((r) => !refs.has(r)).map((r) => `${p.id}->${r}`));
+    expect(missing).toEqual([]);
+  });
+
+  it("includes every curated secret once, on the map or in the unplaced list", () => {
+    const seen = [...pins.pins, ...pins.unplaced].map((p) => p.secretId).filter(Boolean);
+    expect(seen.sort()).toEqual(curated.map((s) => s.id).sort());
+  });
+
+  it("gives secrets a valid status and a precision when they are on the map", () => {
+    for (const p of pins.pins.filter((x) => x.kind === "secret")) {
+      expect(["verified", "multi", "single", "myth", "debunked"]).toContain(p.status);
+      expect(["exact", "landmark"]).toContain(p.precision);
+    }
+  });
+
+  it("only links screenshots on the source site (none are hosted here)", () => {
+    const shots = pins.pins.map((p) => p.shot).filter(Boolean) as string[];
+    expect(shots.length).toBeGreaterThan(0);
+    expect(shots.every((s) => s.startsWith("https://fbritoferreira.github.io/gta6/"))).toBe(true);
+  });
+
+  it("keeps every pin inside the map", () => {
+    expect(pins.pins.every((p) => p.x >= 0 && p.x <= 1024 && p.y >= 0 && p.y <= 1024)).toBe(true);
+  });
+
+  it("has the world geometry the 3D scene needs", () => {
+    expect(world.land.length).toBeGreaterThan(100);
+    expect(world.buildings.length).toBeGreaterThan(1000);
+    expect(Object.keys(world.roads)).toEqual(expect.arrayContaining(["highway", "main"]));
+  });
+
+  it("names the licence and pinned commit for each dataset", () => {
+    for (const d of credits.datasets) {
+      expect(d.licence).toBe("CC BY 4.0");
+      expect(d.commit).toMatch(/^[0-9a-f]{40}$/);
+    }
+  });
+});

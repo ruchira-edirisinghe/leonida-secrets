@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { countByKind, nearby, pinVisible, searchPins, unitsToMetres, type FilterState } from "../src/filters";
+import type { Pin } from "../src/types";
+
+const pin = (id: string, extra: Partial<Pin> = {}): Pin => ({
+  id, kind: "card", x: 100, y: 100, name: id, type: "Card", desc: "", area: "", shot: null, real: "", links: [], src: "open-gta6-map", ...extra,
+});
+
+const state = (over: Partial<FilterState> = {}): FilterState => ({
+  kinds: new Set(["card", "secret"]),
+  statuses: new Set(["verified", "multi", "single", "myth", "debunked"]),
+  hideFound: false,
+  found: new Set(),
+  ...over,
+});
+
+describe("pinVisible", () => {
+  it("hides kinds that are switched off", () => {
+    expect(pinVisible(pin("a", { kind: "package" }), state())).toBe(false);
+    expect(pinVisible(pin("a"), state())).toBe(true);
+  });
+  it("filters secrets by status only", () => {
+    const s = state({ statuses: new Set(["multi"]) });
+    expect(pinVisible(pin("x", { kind: "secret", status: "myth" }), s)).toBe(false);
+    expect(pinVisible(pin("y", { kind: "secret", status: "multi" }), s)).toBe(true);
+    expect(pinVisible(pin("z"), s)).toBe(true);
+  });
+  it("hides found pins only when asked", () => {
+    const found = new Set(["a"]);
+    expect(pinVisible(pin("a"), state({ found }))).toBe(true);
+    expect(pinVisible(pin("a"), state({ found, hideFound: true }))).toBe(false);
+  });
+});
+
+describe("searchPins", () => {
+  const pins = [
+    pin("1", { name: "Badger R&D Tower", area: "Key Lento" }),
+    pin("2", { name: "Key Lento Marina", area: "Key Lento" }),
+    pin("3", { kind: "secret", name: "x", title: "Portal to 2002 Vice City", summary: "starts at the Badger tower" }),
+    pin("4", { name: "Café Olé", area: "Vice City" }),
+  ];
+  it("needs every word to match", () => {
+    expect(searchPins(pins, "badger tower").map((p) => p.id)).toEqual(["1", "3"]);
+  });
+  it("ranks title matches above text matches", () => {
+    expect(searchPins(pins, "key lento")[0].id).toBe("2");
+  });
+  it("ignores accents and case", () => {
+    expect(searchPins(pins, "CAFE OLE").map((p) => p.id)).toEqual(["4"]);
+  });
+  it("returns nothing for an empty query", () => {
+    expect(searchPins(pins, "   ")).toEqual([]);
+  });
+});
+
+describe("helpers", () => {
+  it("counts per kind with found totals", () => {
+    const c = countByKind([pin("a"), pin("b"), pin("c", { kind: "secret" })], new Set(["a"]));
+    expect(c.get("card")).toEqual({ total: 2, found: 1 });
+    expect(c.get("secret")).toEqual({ total: 1, found: 0 });
+  });
+  it("finds nearby pins nearest first and skips the centre", () => {
+    const c = pin("c");
+    const r = nearby([c, pin("far", { x: 120 }), pin("near", { x: 101 })], c, 30);
+    expect(r.map((x) => x.p.id)).toEqual(["near", "far"]);
+  });
+  it("converts map units to metres", () => {
+    expect(unitsToMetres(2.5)).toBe(80);
+  });
+});
