@@ -2,11 +2,12 @@
    Layout: top bar; side panel left of a full-bleed 3D stage; detail card floats over the stage's right edge.
    On phones the side panel becomes a bottom sheet and the detail card a full-width sheet. */
 
-/* Main titles use the display font installed on the author's PC (copied by `npm run fonts`, never committed). */
+/* Main titles use Pricedown when it's installed on this PC (or copied by `npm run fonts`, never committed).
+   Without it they fall back to Barlow Condensed. */
 @font-face {
   font-family: "Leonida Title";
-  src: local("Vipnagorgialla Bold"), local("Vipnagorgialla-Bold"), url("/fonts/vipnagorgialla-bold.otf") format("opentype");
-  font-weight: 700;
+  src: local("Pricedown Black"), local("Pricedown-Black"), url("/fonts/pricedown.otf") format("opentype");
+  font-weight: 100 900;
   font-display: swap;
 }
 

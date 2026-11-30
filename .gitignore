@@ -6,5 +6,6 @@ data-sources/*/*.json
 .vite/
 *.log
 .env*
-# Title font copied from the local system by `npm run fonts` (not open-licensed, never committed)
+# Title font and logo copied locally by `npm run fonts` (not open-licensed, never committed)
 public/fonts/
+public/brand/
