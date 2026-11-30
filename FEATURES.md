@@ -18,7 +18,8 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Nearby radar | lociAI community map | ✅ Nearby pins with distance in metres |
 | Real-life counterparts | Open GTA 6 Map | ✅ Shown on place pins |
 | Share a pin | Most maps | ✅ `#pin=<id>` links |
-| 3D map | None found | ✅ Extruded land, buildings, roads, tilt and rotate |
+| 3D map | None found | ✅ Real map tiles as the ground (street-level detail), 3D buildings traced from them, tilt and rotate |
+| Pins on the exact spot in 3D | — | ✅ Marker tips are anchored to the ground at every tilt |
 | 2D map | All | ✅ Top-down mode |
 | Day / night look | Open GTA 6 Map | ✅ Dusk and day themes |
 | Phone layout | Most maps | ✅ Bottom sheets |
@@ -37,7 +38,8 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Community verification | Votes or "I saw it" reports; needs a small backend |
 | Accounts and sync | Optional; the progress file covers moving devices for now |
 | More languages | UI strings first, then secrets |
-| Terrain elevation | Leonida is mostly flat; add relief only from an openly licensed height source |
+| Terrain elevation | Leonida is mostly flat; gtadb's elevation grid isn't in its repository, so relief waits for an openly published height source |
+| Real building heights | Footprints are traced from the tiles; heights are estimates until a source lists them |
 | Landmark models | Simple low-poly models for well-known landmarks, made here |
 
 ## Won't do
