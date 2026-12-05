@@ -74,7 +74,7 @@ On a phone the panel becomes a bottom sheet you swipe up and down, and the map w
 **Also in the box**
 
 - 🔎 Search across places, secrets and collectibles. Press <kbd>/</kbd>.
-- 🗂️ 50 layers in 5 groups, each with counts and a full list.
+- 🗂️ 47 layers in 6 groups, each with counts and a full list.
 - ✅ Mark things found, see progress per category, save and load a progress file.
 - 📍 Pin cards with how to find it, video, nearby pins in metres, real-life inspiration, your own notes and a share link.
 - 🧭 A compass that turns with the camera; click it for north.

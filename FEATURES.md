@@ -6,7 +6,7 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 
 | Feature | Seen on other maps | Here |
 | --- | --- | --- |
-| Category layers with counts | Most maps | ✅ 50 categories in 5 groups; + lists every pin in a layer |
+| Category layers with counts | Most maps | ✅ 47 categories in 6 groups; + lists every pin in a layer |
 | Search | Most maps | ✅ Ranked, accent-insensitive, <kbd>/</kbd> shortcut |
 | Mark as found / progress | MapGenie-style maps | ✅ Per category and overall, hide found |
 | Export / import progress | Some | ✅ JSON progress file |
