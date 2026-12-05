@@ -147,6 +147,7 @@ npm run data         # build public/data/*.json
 npm run dev          # http://127.0.0.1:5181
 npm run check        # type-check + tests
 npm run build        # data + type-check + production build in dist/
+npm run preview      # serve the built dist/ at http://127.0.0.1:5182
 ```
 
 Optional extras:
