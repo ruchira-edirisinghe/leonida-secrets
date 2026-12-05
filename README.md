@@ -9,8 +9,8 @@ Routes drawn along the roads, a status on every secret, and a source on every pi
 
 [![Open the map](https://img.shields.io/badge/Open_the_map-gtavi--leonida--secrets.netlify.app-ff4fa0?style=for-the-badge&labelColor=1b1030)](https://gtavi-leonida-secrets.netlify.app)
 
-![Places](https://img.shields.io/badge/places-10%2C820-ffb05a?labelColor=1b1030)
-![Secrets](https://img.shields.io/badge/secrets_%26_myths-84-ff4fa0?labelColor=1b1030)
+![Places](https://img.shields.io/badge/places-13%2C036-ffb05a?labelColor=1b1030)
+![Secrets](https://img.shields.io/badge/secrets_%26_myths-179-ff4fa0?labelColor=1b1030)
 ![Routes](https://img.shields.io/badge/routes-20-c79bff?labelColor=1b1030)
 ![Data](https://img.shields.io/badge/data-CC_BY_4.0-3ee0a5?labelColor=1b1030)
 ![Code](https://img.shields.io/badge/code-MIT-5cc8ff?labelColor=1b1030)
@@ -36,7 +36,7 @@ Somewhere in the Grassrivers swamps something big is eating deer. A UFO beams pe
 
 <img src="docs/img/secret.webp" alt="The Skunk Ape secret open in its card: where it is, what it is, how to get there, and its status" width="100%" />
 
-84 secrets, easter eggs and myths, grouped by theme: creatures, aliens, glitches, references. Each one carries a status so you know what you're chasing before you drive out to a swamp at 3 a.m.:
+179 secrets, easter eggs and myths, grouped by theme: creatures, aliens, glitches, references. Each one carries a status so you know what you're chasing before you drive out to a swamp at 3 a.m.:
 
 <p align="center"><img src="docs/img/status.svg" alt="Statuses: Verified in-game, Multiple sources, Single source, Myth or theory, Debunked" width="760" /></p>
 
@@ -46,7 +46,7 @@ A secret moves to **Verified** only when a clip shows it in the game. Thirteen h
 
 <img src="docs/img/route.webp" alt="The bank route drawn street by street through Vice City with numbered stops" width="100%" />
 
-Pick one of 20 routes (banks, stores to stick up, cocaine flamingos, all 186 hidden packages, BASE jumps, shooting ranges) and it's drawn **along the streets**, stops numbered in a short order from wherever you're looking, with the distance by road. Tick "Skip found places" and it re-plans around what you've already got.
+Pick one of 20 routes (banks, stores to stick up, cocaine flamingos, all 270 hidden packages, BASE jumps, shooting ranges) and it's drawn **along the streets**, stops numbered in a short order from wherever you're looking, with the distance by road. Tick "Skip found places" and it re-plans around what you've already got.
 
 The road network is traced from the map tiles themselves: the streets are picked out by colour, thinned to centre lines and joined across bridges, then the shortest way between stops is found by road.
 
@@ -54,13 +54,13 @@ The road network is traced from the map tiles themselves: the streets are picked
 
 <img src="docs/img/night.webp" alt="Night mode over Port Vice City and Vice Beach, tilted in 3D with buildings" width="100%" />
 
-Tilt, turn and fly over 2,797 buildings traced from the map, flip to a flat north-up 2D map, or switch the whole island to night. 2,288 place names, from regions down to single bars, appear as you zoom in and never overlap.
+Tilt, turn and fly over 2,797 buildings traced from the map, flip to a flat north-up 2D map, or switch the whole island to night. 2,666 place names, from regions down to single bars, appear as you zoom in and never overlap.
 
 ### Every door you can open
 
 <img src="docs/img/enter.webp" alt="The Enterable tab listing buildings you can go inside, grouped by town" width="100%" />
 
-The Enterable tab shows only the 386 buildings you can walk into, grouped by town.
+The Enterable tab shows only the 387 buildings you can walk into, grouped by town.
 
 ### In your pocket
 
@@ -98,7 +98,7 @@ flowchart LR
   S["Curated secrets<br/>data/secrets.json"] --> D
   T["GTA VI Map Tiles<br/>gtadb.org, CC BY 4.0"] --> G["Ground of the 3D map"]
   T --> E["Traced buildings<br/>and roads"]
-  D --> P["10,820 pins<br/>+ place names"]
+  D --> P["13,036 pins<br/>+ place names"]
   P --> M(["Leonida Secrets"])
   G --> M
   E --> M

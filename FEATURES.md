@@ -17,13 +17,13 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Video proof per secret | Rare | ✅ YouTube embeds at a timestamp (add clips in `data/secrets.json`) |
 | Nearby radar | lociAI community map | ✅ Nearby pins with distance in metres |
 | Real-life counterparts | Open GTA 6 Map, gtadb | ✅ Shown on place pins, marked when unconfirmed |
-| Every named landmark | gtadb, gta6map.city | ✅ 4,976 landmarks from GTA VI Landmarks |
+| Every named landmark | gtadb, gta6map.city | ✅ 5,648 landmarks from GTA VI Landmarks |
 | Videos for every location | Rare | ✅ YouTube link on every pin, embedded clips on secrets |
 | Share a pin | Most maps | ✅ `#pin=<id>` links |
 | 3D map | None found | ✅ Real map tiles as the ground (street-level detail), 3D buildings traced from them, tilt and rotate |
 | Pins on the exact spot in 3D | — | ✅ Blips are centred on the ground spot at every tilt |
 | 2D map | All | ✅ Flat, north-up map without buildings |
-| Place names on the map | All | ✅ 2,288 names from regions down to shops, from in-game addresses; shown by zoom, never overlapping |
+| Place names on the map | All | ✅ 2,666 names from regions down to shops, from in-game addresses; shown by zoom, never overlapping |
 | Day / night map | gta6map.city | ✅ Day/Night switch; night grades the map tiles and buildings, with a short fade |
 | Category marker icons | All | ✅ Outlined blips, one per category; uses a local copy of gta6map.city's icons when `npm run fetch-icons` has been run, else line icons (Tabler, MIT) |
 | Rich pin card | gta6map.city | ✅ Click-to-play clip, tags, sections, keyboard shortcuts (F found, M map, C copy) |
@@ -31,9 +31,9 @@ What the other GTA VI maps offer, and where this one stands. Features are compar
 | Floating side panel | gta6map.city | ✅ Map and Secrets tabs, progress rows, quick views, secrets grouped by theme, folds away |
 | Phone layout | Most maps | ✅ Bottom sheets |
 | Suggest a fix | Some | ✅ Prefilled GitHub issue per pin |
-| Hide unnamed places | — | ✅ On by default: clears 3,422 unnamed buildings off the map |
+| Hide unnamed places | — | ✅ On by default: clears 3,755 unnamed buildings off the map |
 | Routes | gta6map.city | ✅ 20 routes drawn along the roads (traced from the map tiles), numbered stops in a short order from where you're looking, distance by road, skip found places |
-| Enterable buildings | gtadb | ✅ Own tab: 386 enterable buildings by town, shown alone on the map |
+| Enterable buildings | gtadb | ✅ Own tab: 387 enterable buildings by town, shown alone on the map |
 | Quick guide | Some | ✅ Four steps on the first visit, reopened with the ? button; hints in both tabs |
 | Intro screen | — | ✅ GTA VI-style sunset intro whose loading bar follows the real loading, then a camera fly-in |
 

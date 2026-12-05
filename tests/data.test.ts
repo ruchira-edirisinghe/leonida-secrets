@@ -69,9 +69,9 @@ describe("built data", () => {
   it("imports GTA VI Landmarks at their converted in-game position", () => {
     const gt = pins.pins.filter((p) => p.src === "gtadb");
     expect(gt.length).toBeGreaterThan(4500);
-    // L1 (Vice Regal) sits at in-game (1409.40, 2803.21) -> map units (556.04, 424.40).
+    // L1 (Vice Regal Hotel) sits at in-game (1409.40, 2803.21) -> map units (556.04, 424.40).
     const l1 = pins.pins.find((p) => p.id === "L1")!;
-    expect(l1).toMatchObject({ name: "Vice Regal", area: "Washington Beach, Vice Beach", kind: "hotel", x: 556.04, y: 424.4 });
+    expect(l1).toMatchObject({ name: "Vice Regal Hotel", area: "Washington Beach, Vice Beach", kind: "hotel", x: 556.04, y: 424.4 });
     expect(gt.every((p) => p.page?.startsWith("https://map.gtadb.org/#VI,"))).toBe(true);
   });
 
