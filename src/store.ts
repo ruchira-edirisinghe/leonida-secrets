@@ -7,7 +7,7 @@ export interface Saved {
   kinds: string[] | null;
   secretView: string;
   hideFound: boolean;
-  /** Hide places without a name (on by default: about 3,400 unnamed buildings and shops clutter the map). */
+  /** Hide places without a name (on by default: about 3,800 unnamed buildings and shops clutter the map). */
   hideUnnamed: boolean;
   mode: "3d" | "2d";
   time: "day" | "night";

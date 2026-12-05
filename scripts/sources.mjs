@@ -12,8 +12,8 @@ export const DATASETS = [
     licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
     credit: 'Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0',
     // Pinned so a rebuild always gives the same data. Bump on purpose, then re-run `npm run fetch-data`.
-    commit: "a1eda8d82b21e452be02196f0f26a7b120d72d6d",
-    pinnedAt: "2026-11-30",
+    commit: "bb8394c34725ab8d500c25b5df89c04120b615d1",
+    pinnedAt: "2026-12-05",
     path: "public/data",
     files: [
       "locations.json",
@@ -38,8 +38,8 @@ export const DATASETS = [
     licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
     credit: "GTA VI Landmarks Data (CC BY 4.0) — https://map.gtadb.org",
     // gtadb asks people not to fetch live data from gtadb.org, so this reads the file from the git repository.
-    commit: "b1dcf103283475a78c4eabff15eb7718c4d3e0bc",
-    pinnedAt: "2026-11-29",
+    commit: "7c64dae0f7ca1a7487b4ef0655b0efafbc2b98c1",
+    pinnedAt: "2026-12-05",
     path: "map/data/6",
     files: ["landmarks.json"],
     // Landmark page on the live map (a link for people, never fetched by this site).
@@ -62,7 +62,7 @@ export const TILES = {
   licence: "CC BY 4.0",
   licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
   credit: "GTA VI Map Tiles (CC BY 4.0) — https://map.gtadb.org",
-  commit: "b1dcf103283475a78c4eabff15eb7718c4d3e0bc",
+  commit: "7c64dae0f7ca1a7487b4ef0655b0efafbc2b98c1",
   set: "day",
   maxZ: 6,
   changes: "Drawn as the ground of a 3D scene, and colour-graded for the night map; building footprints traced from zoom 5, and the road network routes follow traced from zoom 4.",

@@ -1,11 +1,11 @@
 {
   "id": "open-gta6-map",
-  "commit": "a1eda8d82b21e452be02196f0f26a7b120d72d6d",
-  "fetchedAt": "2026-11-30T09:31:27.604Z",
+  "commit": "bb8394c34725ab8d500c25b5df89c04120b615d1",
+  "fetchedAt": "2026-12-05T14:59:11.226Z",
   "files": {
     "locations.json": {
-      "bytes": 2048012,
-      "sha256": "289628eedbf72f6139df570fc96071fbf2102149bd23920d6a2783789e3a1631"
+      "bytes": 2553020,
+      "sha256": "0a39464adccd09b4411c61bdf40746e5472c0d7c8e76f8ad7c12dd81d1425572"
     },
     "places.json": {
       "bytes": 272169,
