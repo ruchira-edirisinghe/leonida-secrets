@@ -175,6 +175,6 @@ The live site is built by Netlify from [`netlify.toml`](netlify.toml): it fetche
 <br />
 <img src="docs/img/sunset.svg" alt="" width="100%" />
 
-Made by **[Ruchira Edirisinghe](https://ruchiraedirisinghe.vercel.app)** · See you in Vice City.
+Made by **[Ruchira Edirisinghe](https://ruchiraedirisinghe.com)** · See you in Vice City.
 
 </div>
